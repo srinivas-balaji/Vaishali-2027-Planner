@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" fill="none" aria-hidden="true">
+  <ellipse cx="80" cy="106" rx="46" ry="5" fill="#990F2B" opacity="0.45"/>
+  <!-- Crossed Thorns -->
+  <path d="M36 96 Q80 76 124 96" stroke="#8CFF32" stroke-opacity="0.55" stroke-width="1.6"/>
+  <!-- Engraved Skull -->
+  <path d="M56 54 C56 28 104 28 104 54 C104 68 96 74 92 80 V92 H68 V80 C64 74 56 68 56 54 Z" fill="#1D1624" stroke="#B84DFF" stroke-width="1.6"/>
+  <ellipse cx="70" cy="56" rx="5.5" ry="6.5" fill="#0A080D" stroke="#FF1E56" stroke-width="1.2"/>
+  <ellipse cx="90" cy="56" rx="5.5" ry="6.5" fill="#0A080D" stroke="#FF1E56" stroke-width="1.2"/>
+  <circle cx="70" cy="56" r="2" fill="#FF1E56"/>
+  <circle cx="90" cy="56" r="2" fill="#FF1E56"/>
+  <path d="M80 64 L76 72 H84 Z" fill="#0A080D"/>
+  <path d="M72 82 V92 M80 82 V92 M88 82 V92" stroke="#C8B8D4" stroke-opacity="0.65" stroke-width="1.2"/>
+  <!-- Crimson Rose Accent -->
+  <circle cx="110" cy="76" r="10" fill="#990F2B" stroke="#FF1E56" stroke-opacity="0.7"/>
+  <circle cx="110" cy="76" r="4" fill="#FF1E56"/>
+</svg>

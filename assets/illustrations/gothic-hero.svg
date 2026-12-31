@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="gGlow" cx="75%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#702D43" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#491D32" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#171419" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D8BC84"/>
+      <stop offset="100%" stop-color="#9A7E4B"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="320" fill="#171419"/>
+  <rect width="900" height="320" fill="url(#gGlow)"/>
+  <!-- Subtle Celestial Crescent & Stars -->
+  <path d="M770 52 A34 34 0 1 0 806 96 A26 26 0 1 1 770 52 Z" fill="url(#gGold)" opacity="0.55"/>
+  <circle cx="715" cy="64" r="2" fill="#C0A36B" opacity="0.7"/>
+  <circle cx="835" cy="48" r="1.5" fill="#C0A36B" opacity="0.6"/>
+  <circle cx="670" cy="110" r="1.5" fill="#B9B2BD" opacity="0.5"/>
+  <!-- Ornate Botanical Frame Border -->
+  <rect x="18" y="18" width="864" height="284" rx="16" stroke="#C0A36B" stroke-opacity="0.28" stroke-width="1"/>
+  <!-- Burgundy Rose Cluster (Bottom Right) -->
+  <g transform="translate(740, 210)">
+    <path d="M0 40 C-35 28, -68 48, -90 72 C-58 68, -28 56, 0 44 Z" fill="#3A2D36" stroke="#C0A36B" stroke-opacity="0.35"/>
+    <path d="M10 30 C45 14, 78 24, 96 48 C64 52, 34 46, 10 34 Z" fill="#3A2D36" stroke="#C0A36B" stroke-opacity="0.35"/>
+    <circle cx="0" cy="0" r="46" fill="#491D32" opacity="0.9"/>
+    <circle cx="-14" cy="8" r="32" fill="#702D43" opacity="0.88"/>
+    <circle cx="16" cy="10" r="30" fill="#702D43" opacity="0.85"/>
+    <circle cx="0" cy="-6" r="26" fill="#8A3A54" opacity="0.9"/>
+    <path d="M-16 -6 Q0 -26 16 -6 Q8 12 0 10 Q-8 12 -16 -6 Z" fill="#491D32" opacity="0.8"/>
+    <circle cx="0" cy="-4" r="6" fill="#C0A36B" opacity="0.7"/>
+  </g>
+</svg>

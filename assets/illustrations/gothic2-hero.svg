@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="g2Aura" cx="76%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#B84DFF" stop-opacity="0.34"/>
+      <stop offset="45%" stop-color="#990F2B" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0A080D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="g2Blood" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF1E56"/>
+      <stop offset="100%" stop-color="#6B051A"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="320" fill="#0A080D"/>
+  <rect width="900" height="320" fill="url(#g2Aura)"/>
+
+  <!-- Gothic Pointed Arch Frame -->
+  <path d="M16 304 L16 64 Q16 18 64 18 L836 18 Q884 18 884 64 L884 304 Z" stroke="#B84DFF" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Cobweb in Top-Left Corner -->
+  <g stroke="#C8B8D4" stroke-opacity="0.22" stroke-width="1">
+    <line x1="16" y1="18" x2="140" y2="50"/>
+    <line x1="16" y1="18" x2="110" y2="100"/>
+    <line x1="16" y1="18" x2="55" y2="135"/>
+    <path d="M55 28 Q50 48 30 56"/>
+    <path d="M92 37 Q80 70 42 88"/>
+    <path d="M128 47 Q105 92 50 120"/>
+  </g>
+
+  <!-- Crimson Dripping Blood Accents along Top Edge -->
+  <path d="M0 0 H900 V10 C860 10 855 28 848 28 C841 28 838 10 800 10 C750 10 746 38 738 38 C730 38 726 10 670 10 C620 10 616 24 610 24 C604 24 600 10 520 10 C450 10 446 42 438 42 C430 42 426 10 350 10 C280 10 276 26 270 26 C264 26 260 10 170 10 C120 10 116 34 108 34 C100 34 96 10 0 10 Z" fill="url(#g2Blood)" opacity="0.82"/>
+  <circle cx="438" cy="54" r="3.5" fill="#FF1E56" opacity="0.85"/>
+  <circle cx="738" cy="50" r="3" fill="#FF1E56" opacity="0.8"/>
+
+  <!-- Full Blood Moon & Flying Bats -->
+  <circle cx="775" cy="86" r="44" fill="#990F2B" opacity="0.45"/>
+  <circle cx="775" cy="86" r="36" fill="#FF1E56" opacity="0.24"/>
+  <!-- Bat 1 -->
+  <path d="M685 68 Q698 56 708 66 Q718 56 731 68 Q718 72 708 78 Q698 72 685 68 Z" fill="#0A080D" stroke="#B84DFF" stroke-opacity="0.55"/>
+  <!-- Bat 2 -->
+  <path d="M815 52 Q825 43 833 50 Q841 43 851 52 Q841 55 833 60 Q825 55 815 52 Z" fill="#0A080D" stroke="#FF1E56" stroke-opacity="0.55"/>
+
+  <!-- Ornate Engraved Skull, Thorns & Dark Rose (Bottom Right) -->
+  <g transform="translate(745, 222)">
+    <!-- Thorny Vines -->
+    <path d="M-95 45 Q-45 15 0 25 T95 42" stroke="#8CFF32" stroke-opacity="0.45" stroke-width="1.8" fill="none"/>
+    <path d="M-55 24 L-50 14 L-44 24 M45 28 L50 18 L56 28" stroke="#8CFF32" stroke-opacity="0.6" stroke-width="1.4"/>
+    <!-- Skull -->
+    <path d="M-28 -10 C-28 -38 28 -38 28 -10 C28 6 20 14 16 20 L16 34 H-16 L-16 20 C-20 14 -28 6 -28 -10 Z" fill="#231B2C" stroke="#C8B8D4" stroke-width="1.8"/>
+    <!-- Eye Sockets with Neon Violet/Crimson Glow -->
+    <ellipse cx="-11" cy="-8" rx="6.5" ry="7.5" fill="#0A080D" stroke="#B84DFF" stroke-width="1.2"/>
+    <circle cx="-11" cy="-8" r="2.2" fill="#FF1E56"/>
+    <ellipse cx="11" cy="-8" rx="6.5" ry="7.5" fill="#0A080D" stroke="#B84DFF" stroke-width="1.2"/>
+    <circle cx="11" cy="-8" r="2.2" fill="#FF1E56"/>
+    <!-- Nasal & Teeth -->
+    <path d="M0 2 L-4 10 H4 Z" fill="#0A080D"/>
+    <path d="M-10 22 V34 M-3 22 V34 M4 22 V34 M10 22 V34" stroke="#C8B8D4" stroke-opacity="0.65" stroke-width="1.2"/>
+    <!-- Dark Crimson Rose beside Skull -->
+    <circle cx="-42" cy="18" r="18" fill="#6B051A" stroke="#FF1E56" stroke-opacity="0.65"/>
+    <circle cx="-42" cy="18" r="10" fill="#990F2B"/>
+    <circle cx="-42" cy="18" r="4" fill="#FF1E56"/>
+  </g>
+
+  <!-- Candle & Flicker (Bottom Left) -->
+  <g transform="translate(56, 250)" opacity="0.85">
+    <rect x="-8" y="0" width="16" height="42" rx="2" fill="#2A2033" stroke="#B84DFF" stroke-opacity="0.4"/>
+    <path d="M-8 6 Q-4 16 0 8 Q4 18 8 6" fill="#FF1E56" opacity="0.75"/>
+    <path d="M0 -18 Q6 -8 0 -2 Q-6 -8 0 -18 Z" fill="#8CFF32" opacity="0.85"/>
+    <circle cx="0" cy="-9" r="3" fill="#FF1E56"/>
+  </g>
+</svg>

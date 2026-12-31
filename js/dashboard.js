@@ -1,0 +1,327 @@
+/* ==========================================================================
+   Vaishali's 2027 Planner — Home Dashboard (Daily Bloom, Little Wins, Memories)
+   ========================================================================== */
+
+import { getAll, getSettings, saveRecord } from './storage.js';
+import {
+  escapeHtml, getTodayISO, addDaysISO, formatDateLong, formatDateShort,
+  formatMonthYear, daysInMonth, parseISODate, formatCurrency, toMinorUnits, openModal
+} from './utils.js';
+import { icon } from './icons.js';
+import { renderProgressRing } from './charts.js';
+import { navigate } from './router.js';
+import { expandEventsForRange, openEventModal } from './calendar.js';
+import { openTaskModal } from './tasks.js';
+
+const QUOTES = [
+  '“Bloom gently, at your own pace. Every petal opens in its own season.”',
+  '“Small, loving steps taken daily create a year you will treasure.”',
+  '“Give yourself the same grace, warmth, and patience you give to others.”',
+  '“Joy lives in ordinary mornings, quiet tea, and promises kept to yourself.”',
+  '“2027 is your canvas — fill it with calm, courage, and wonder.”',
+  '“Progress is not a race; it is a garden tended with kindness.”',
+];
+
+export async function renderDashboard(container) {
+  const settings = await getSettings();
+  const todayISO = getTodayISO();
+  const refDate = todayISO.startsWith('2027-') ? todayISO : todayISO;
+  const displayYear = Number(refDate.slice(0, 4));
+  const displayMonth = Number(refDate.slice(5, 7)) - 1;
+
+  const [tasks, events, habits, habitLogs, goals, transactions, journalEntries] = await Promise.all([
+    getAll('tasks'),
+    getAll('events'),
+    getAll('habits'),
+    getAll('habitLogs'),
+    getAll('goals'),
+    getAll('transactions'),
+    getAll('journalEntries'),
+  ]);
+
+  // Quote rotates by day of year
+  const dayNum = Math.floor((parseISODate(todayISO) - parseISODate(`${displayYear}-01-01`)) / 86400000);
+  const quote = QUOTES[Math.abs(dayNum) % QUOTES.length];
+
+  // Today's tasks & upcoming
+  const todayTasks = tasks.filter((t) => t.dueDate === todayISO || (!t.dueDate && !t.completed)).slice(0, 6);
+  const upcomingEvents = expandEventsForRange(events, todayISO, addDaysISO(todayISO, 14)).slice(0, 5);
+
+  // Habit progress today
+  const todayLogs = new Set(habitLogs.filter((l) => l.date === todayISO && l.completed).map((l) => l.habitId));
+  const habitPct = habits.length ? Math.round((todayLogs.size / habits.length) * 100) : 0;
+
+  // Goal progress
+  const activeGoals = goals.filter((g) => !g.completed);
+  const avgGoalPct = goals.length
+    ? Math.round(goals.reduce((acc, g) => acc + (Number(g.progress) || 0), 0) / goals.length)
+    : 0;
+
+  // Monthly spending summary (real stored transactions only)
+  const currentMonthPrefix = todayISO.slice(0, 7);
+  const monthTx = transactions.filter((t) => (t.date || '').startsWith(currentMonthPrefix));
+  const monthIncomeMinor = monthTx.filter((t) => t.type === 'income').reduce((s, t) => s + toMinorUnits(t.amount), 0);
+  const monthExpenseMinor = monthTx.filter((t) => t.type === 'expense').reduce((s, t) => s + toMinorUnits(t.amount), 0);
+
+  // Little Wins (real completed items)
+  const completedTasksCount = tasks.filter((t) => t.completed).length;
+  const completedGoals = goals.filter((g) => g.completed);
+  const totalHabitCheckins = habitLogs.filter((l) => l.completed).length;
+
+  // Memories of 2027 (real favourite journal entries + completed goals)
+  const favMemories = journalEntries.filter((j) => j.isFavourite).slice(0, 3);
+
+  // Mini calendar preview
+  const totalDays = daysInMonth(displayYear, displayMonth);
+  const firstISO = `${displayYear}-${String(displayMonth + 1).padStart(2, '0')}-01`;
+  const firstDow = parseISODate(firstISO).getUTCDay();
+  const offset = settings.weekStart === 'sunday' ? firstDow : (firstDow + 6) % 7;
+  let miniCells = '';
+  for (let i = 0; i < offset; i++) miniCells += '<span></span>';
+  for (let d = 1; d <= totalDays; d++) {
+    const iso = `${displayYear}-${String(displayMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isTod = iso === todayISO;
+    miniCells += `<span style="padding:4px 0;border-radius:6px;font-size:0.78rem;text-align:center;
+      background:${isTod ? 'var(--dusty-rose-deep)' : 'transparent'};
+      color:${isTod ? '#fff' : 'var(--text-primary)'};font-weight:${isTod ? '700' : '400'};">${d}</span>`;
+  }
+
+  container.innerHTML = `
+    <section class="hero-card" aria-label="Welcome Banner">
+      <div class="hero-bg-art" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div class="hero-date">${formatDateLong(todayISO)}</div>
+        <h1 class="hero-greeting">Hello, ${escapeHtml(settings.displayName || 'Friend')}!</h1>
+        <p style="margin-top:6px;font-size:1.02rem;">Welcome to your personal sanctuary for 2027. <span class="script-accent">Bloom into your best year.</span></p>
+        <p class="hero-quote">${quote}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;">
+          <button type="button" class="btn btn-primary btn-sm" id="dash-quick-task">${icon('plus', 15)} Quick Task</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="dash-quick-event">${icon('calendar', 15)} Quick Event</button>
+          <button type="button" class="btn btn-soft btn-sm" id="dash-quick-journal">${icon('bookOpen', 15)} Write in Journal</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="dash-year-bloom">${icon('flower', 15)} Year in Bloom</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <!-- Today's Tasks -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">${icon('checkSquare', 18)} Today's Tasks</h2>
+          <button type="button" class="btn btn-soft btn-sm" data-nav="tasks">View all</button>
+        </div>
+        ${todayTasks.length ? `
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${todayTasks.map((t) => `
+              <div class="item-row ${t.completed ? 'is-done' : ''}" style="padding:10px 12px;">
+                <button type="button" class="check-circle ${t.completed ? 'checked' : ''}" data-dash-toggle-task="${t.id}" aria-label="Toggle ${escapeHtml(t.title)}">
+                  ${t.completed ? icon('check', 14) : ''}
+                </button>
+                <div style="flex:1;min-inline-size:0;">
+                  <div class="item-title" style="font-weight:600;font-size:0.94rem;">${escapeHtml(t.title)}</div>
+                  <div class="muted" style="font-size:0.76rem;">${escapeHtml(t.category || 'Personal')} • ${escapeHtml(t.priority || 'Medium')}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="empty-state" style="padding:20px 10px;">
+            <p class="muted">No tasks due today. Enjoy your calm space or add a gentle intention.</p>
+          </div>
+        `}
+      </div>
+
+      <!-- Daily Habit Progress -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">${icon('sparkles', 18)} Daily Habit Progress</h2>
+          <button type="button" class="btn btn-soft btn-sm" data-nav="habits">Track</button>
+        </div>
+        ${habits.length ? `
+          <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+            ${renderProgressRing(habitPct, `${todayLogs.size}/${habits.length} done`, 96)}
+            <div style="flex:1;min-inline-size:160px;display:flex;flex-direction:column;gap:8px;">
+              ${habits.slice(0, 4).map((h) => {
+                const done = todayLogs.has(h.id);
+                return `
+                  <button type="button" class="item-row" data-dash-habit="${h.id}" style="padding:8px 12px;align-items:center;">
+                    <span class="check-circle ${done ? 'checked' : ''}" style="width:20px;height:20px;min-width:20px;">
+                      ${done ? icon('check', 12) : ''}
+                    </span>
+                    <span style="font-size:0.9rem;font-weight:600;">${escapeHtml(h.icon || '🌸')} ${escapeHtml(h.name)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : `
+          <div class="empty-state" style="padding:20px 10px;">
+            <p class="muted">Create your first daily habit to see your bloom ring here.</p>
+            <button type="button" class="btn btn-soft btn-sm" data-nav="habits">Create Habit</button>
+          </div>
+        `}
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:20px;">
+      <!-- Upcoming Events -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">${icon('calendar', 18)} Upcoming</h2>
+          <button type="button" class="btn btn-soft btn-sm" data-nav="calendar">Calendar</button>
+        </div>
+        ${upcomingEvents.length ? `
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${upcomingEvents.map((ev) => `
+              <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border-subtle);">
+                <span class="event-dot" style="background:${ev.color || 'var(--dusty-rose)'};width:9px;height:9px;flex-shrink:0;"></span>
+                <div style="flex:1;min-inline-size:0;">
+                  <div style="font-weight:600;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(ev.title)}</div>
+                  <div class="muted" style="font-size:0.75rem;">${formatDateShort(ev.occurrenceDate)}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<p class="muted">No upcoming events in the next 14 days.</p>'}
+      </div>
+
+      <!-- Monthly Calendar Preview -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">${formatMonthYear(displayYear, displayMonth)}</h2>
+          <button type="button" class="btn btn-soft btn-sm" data-nav="calendar">Open</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:0.7rem;color:var(--text-muted);margin-bottom:4px;">
+          ${(settings.weekStart === 'sunday' ? ['S','M','T','W','T','F','S'] : ['M','T','W','T','F','S','S']).map((d) => `<span>${d}</span>`).join('')}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;">
+          ${miniCells}
+        </div>
+      </div>
+
+      <!-- Goal & Finance Snapshot -->
+      <div class="card card-peach">
+        <div class="card-header">
+          <h2 class="card-title">${icon('wallet', 18)} Month Snapshot</h2>
+          <button type="button" class="btn btn-soft btn-sm" data-nav="finance">Finance</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <div class="muted" style="font-size:0.78rem;">This Month's Spending</div>
+            <strong style="font-size:1.35rem;font-family:var(--font-serif);">${formatCurrency(monthExpenseMinor, settings.currency, true)}</strong>
+            <div class="muted" style="font-size:0.78rem;">Income: ${formatCurrency(monthIncomeMinor, settings.currency, true)}</div>
+          </div>
+          <div style="padding-top:10px;border-top:1px solid var(--border-subtle);">
+            <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:6px;">
+              <span>Goals Progress (${activeGoals.length} active)</span>
+              <strong>${avgGoalPct}%</strong>
+            </div>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" style="width:${avgGoalPct}%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Little Wins & Memories of 2027 -->
+    <div class="grid-2">
+      <div class="card card-blush">
+        <div class="card-header">
+          <h2 class="card-title">${icon('flower', 18)} Little Wins</h2>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;">
+          <div style="padding:10px;background:var(--bg-elevated);border-radius:var(--radius-md);">
+            <div style="font-family:var(--font-serif);font-size:1.6rem;font-weight:700;">${completedTasksCount}</div>
+            <div class="muted" style="font-size:0.75rem;">Tasks Done</div>
+          </div>
+          <div style="padding:10px;background:var(--bg-elevated);border-radius:var(--radius-md);">
+            <div style="font-family:var(--font-serif);font-size:1.6rem;font-weight:700;">${totalHabitCheckins}</div>
+            <div class="muted" style="font-size:0.75rem;">Habit Check-ins</div>
+          </div>
+          <div style="padding:10px;background:var(--bg-elevated);border-radius:var(--radius-md);">
+            <div style="font-family:var(--font-serif);font-size:1.6rem;font-weight:700;">${completedGoals.length}</div>
+            <div class="muted" style="font-size:0.75rem;">Goals Achieved</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">${icon('heart', 18)} Memories of 2027</h2>
+          <button type="button" class="btn btn-soft btn-sm" data-nav="journal">Journal</button>
+        </div>
+        ${favMemories.length || completedGoals.length ? `
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${favMemories.map((m) => `
+              <div style="padding:8px 12px;background:var(--bg-accent-soft);border-radius:var(--radius-md);">
+                <div style="font-weight:600;font-size:0.86rem;">${formatDateShort(m.date)} • ${escapeHtml(m.mood || 'Grateful')}</div>
+                <div class="muted" style="font-size:0.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(m.content || m.threeGood?.[0] || 'Saved memory')}</div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<p class="muted">Star favourite journal entries or complete goals to collect your 2027 memories here.</p>'}
+      </div>
+    </div>
+  `;
+
+  // Wire dashboard actions
+  container.querySelector('#dash-quick-task')?.addEventListener('click', () => openTaskModal());
+  container.querySelector('#dash-quick-event')?.addEventListener('click', () => openEventModal());
+  container.querySelector('#dash-quick-journal')?.addEventListener('click', () => navigate('journal'));
+  container.querySelectorAll('[data-nav]').forEach((b) => {
+    b.addEventListener('click', () => navigate(b.dataset.nav));
+  });
+
+  container.querySelectorAll('[data-dash-toggle-task]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const t = tasks.find((x) => x.id === btn.dataset.dashToggleTask);
+      if (t) {
+        await saveRecord('tasks', { ...t, completed: !t.completed });
+      }
+    });
+  });
+
+  container.querySelectorAll('[data-dash-habit]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const habitId = btn.dataset.dashHabit;
+      const existingLog = habitLogs.find((l) => l.habitId === habitId && l.date === todayISO);
+      await saveRecord('habitLogs', {
+        ...(existingLog || {}),
+        id: existingLog?.id || `${habitId}_${todayISO}`,
+        habitId,
+        date: todayISO,
+        completed: !(existingLog?.completed),
+      });
+    });
+  });
+
+  container.querySelector('#dash-year-bloom')?.addEventListener('click', () => {
+    const html = `
+      <div style="text-align:center;padding:8px 0;">
+        <img src="./assets/illustrations/peony-sprig.svg" alt="" style="width:90px;margin:0 auto 10px;">
+        <h2 style="font-size:1.6rem;">${escapeHtml(settings.displayName)}'s 2027 Year in Bloom</h2>
+        <p class="muted" style="margin-bottom:16px;">A live reflection of your real recorded moments in 2027</p>
+        <div class="grid-2" style="text-align:left;gap:12px;">
+          <div class="card card-blush" style="padding:14px;">
+            <div class="muted">Journal Entries</div>
+            <strong style="font-size:1.4rem;">${journalEntries.length}</strong>
+          </div>
+          <div class="card card-peach" style="padding:14px;">
+            <div class="muted">Tasks Completed</div>
+            <strong style="font-size:1.4rem;">${completedTasksCount} / ${tasks.length}</strong>
+          </div>
+          <div class="card" style="padding:14px;">
+            <div class="muted">Habit Check-ins</div>
+            <strong style="font-size:1.4rem;">${totalHabitCheckins}</strong>
+          </div>
+          <div class="card" style="padding:14px;">
+            <div class="muted">Goals Achieved</div>
+            <strong style="font-size:1.4rem;">${completedGoals.length} / ${goals.length}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+    openModal('Year in Bloom — 2027 Recap', html);
+  });
+}

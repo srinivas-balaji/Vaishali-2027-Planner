@@ -1,0 +1,26 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs & Temp
+*.log
+npm-debug.log*
+*.tmp
+temp/
+tmp/
+
+# Environment & Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Local Databases / Backups
+*.sqlite
+*.db
+*-backup-*.json

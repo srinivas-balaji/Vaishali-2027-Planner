@@ -1,0 +1,328 @@
+/* ==========================================================================
+   2027 Planner — Central Theme System (3 Visual Personalities)
+   1. Blooming Romance (default)
+   2. Midnight Gothic
+   3. Enchanted Garden
+   ========================================================================== */
+
+:root,
+[data-theme="blooming-romance"] {
+  /* Core Brand Palette — Blooming Romance */
+  --blush: #F8E3DF;
+  --blush-soft: #FCF2F0;
+  --peach: #F6D5C6;
+  --peach-soft: #FBE9E0;
+  --ivory: #FFF9F2;
+  --dusty-rose: #D9B5B5;
+  --dusty-rose-deep: #B88787;
+  --sage: #B8C7AC;
+  --sage-deep: #7F9670;
+  --warm-brown: #735B59;
+  --warm-brown-deep: #4A3837;
+  --white: #FFFFFF;
+
+  /* Semantic Surface & Text Tokens */
+  --bg-app: #FDF5EE;
+  --bg-surface: var(--ivory);
+  --bg-elevated: var(--white);
+  --bg-sidebar: #FAF0E8;
+  --bg-panel: #FBF3EC;
+  --bg-accent-soft: var(--blush-soft);
+  --bg-input: var(--white);
+
+  --text-primary: #4A3837;
+  --text-secondary: #735B59;
+  --text-muted: #9A8280;
+  --text-on-accent: #FFFFFF;
+
+  --border-subtle: rgba(217, 181, 181, 0.35);
+  --border-medium: rgba(217, 181, 181, 0.65);
+  --border-focus: #B88787;
+
+  /* Primary Button & Hero Art */
+  --btn-primary-bg: linear-gradient(135deg, #B88787, #A67373);
+  --btn-primary-text: #FFFFFF;
+  --hero-art-url: url('../assets/illustrations/hero-floral-frame.jpg');
+  --hero-art-opacity: 0.42;
+  --toast-bg: #4A3837;
+  --toast-text: #FFF9F2;
+  --nav-active-text: #4A3837;
+  --soft-text: #4A3837;
+
+  /* Chart Palette */
+  --chart-1: #D9B5B5;
+  --chart-2: #B8C7AC;
+  --chart-3: #F6D5C6;
+  --chart-4: #94B2C7;
+  --chart-5: #E0A97B;
+  --chart-6: #C99696;
+  --chart-ring-track: #F8E3DF;
+  --chart-ring-fill: #7F9670;
+
+  /* Status Colors */
+  --status-success: #6D8B5E;
+  --status-success-bg: #EBF2E7;
+  --status-warning: #B87D4B;
+  --status-warning-bg: #FBF0E4;
+  --status-danger: #B85C5C;
+  --status-danger-bg: #FCEAEA;
+  --status-info: #6E8596;
+  --status-info-bg: #EAF1F5;
+
+  /* Typography */
+  --font-serif: 'Cormorant Garamond', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-sans: 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-script: 'Caveat', 'Segoe Script', 'Brush Script MT', cursive;
+
+  /* Type Scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 3px rgba(115, 91, 89, 0.06);
+  --shadow-sm: 0 4px 14px rgba(115, 91, 89, 0.07);
+  --shadow-md: 0 10px 28px rgba(115, 91, 89, 0.1);
+  --shadow-lg: 0 18px 42px rgba(74, 56, 55, 0.14);
+
+  /* Layout Dimensions */
+  --sidebar-width: 248px;
+  --sidebar-collapsed-width: 76px;
+  --right-panel-width: 300px;
+  --mobile-header-height: 58px;
+  --mobile-nav-height: 66px;
+
+  /* Transitions */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 160ms var(--ease-soft);
+  --transition-base: 260ms var(--ease-soft);
+  --transition-theme: 300ms var(--ease-soft);
+
+  color-scheme: light;
+}
+
+/* ==========================================================================
+   2. MIDNIGHT GOTHIC — Dark Romantic Botanical Journal
+   ========================================================================== */
+[data-theme="midnight-gothic"] {
+  --bg-app: #171419;
+  --bg-surface: #211B23;
+  --bg-elevated: #2A222B;
+  --bg-sidebar: #1C171E;
+  --bg-panel: #1F1921;
+  --bg-accent-soft: #31242D;
+  --bg-input: #241C25;
+
+  --blush: #491D32;
+  --blush-soft: #331B28;
+  --peach: #3B2230;
+  --peach-soft: #2D1B25;
+  --ivory: #211B23;
+  --dusty-rose: #702D43;
+  --dusty-rose-deep: #C0A36B;
+  --sage: #6C6675;
+  --sage-deep: #C0A36B;
+  --warm-brown: #C2B7C2;
+  --warm-brown-deep: #F2EAF0;
+
+  --text-primary: #F2EAF0;
+  --text-secondary: #C2B7C2;
+  --text-muted: #988D9B;
+  --text-on-accent: #F2EAF0;
+
+  --border-subtle: rgba(192, 163, 107, 0.20);
+  --border-medium: rgba(192, 163, 107, 0.42);
+  --border-focus: #C0A36B;
+
+  --btn-primary-bg: linear-gradient(135deg, #702D43, #491D32);
+  --btn-primary-text: #F2EAF0;
+  --hero-art-url: url('../assets/illustrations/gothic-hero.svg');
+  --hero-art-opacity: 0.78;
+  --toast-bg: #702D43;
+  --toast-text: #F2EAF0;
+  --nav-active-text: #F2EAF0;
+  --soft-text: #F2EAF0;
+
+  --chart-1: #9E4360;
+  --chart-2: #C0A36B;
+  --chart-3: #702D43;
+  --chart-4: #B9B2BD;
+  --chart-5: #8E6F88;
+  --chart-6: #D4B883;
+  --chart-ring-track: #3B2230;
+  --chart-ring-fill: #C0A36B;
+
+  --status-success: #A6B89A;
+  --status-success-bg: rgba(166, 184, 154, 0.16);
+  --status-warning: #C0A36B;
+  --status-warning-bg: rgba(192, 163, 107, 0.18);
+  --status-danger: #D97B8C;
+  --status-danger-bg: rgba(217, 123, 140, 0.18);
+  --status-info: #B9B2BD;
+  --status-info-bg: rgba(185, 178, 189, 0.16);
+
+  --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.42);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.68);
+
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   3. ENCHANTED GARDEN — Nature-Inspired Whimsical Botanical Journal
+   ========================================================================== */
+[data-theme="enchanted-garden"] {
+  --bg-app: #F1F3E9;
+  --bg-surface: #FAF8EF;
+  --bg-elevated: #FAF8EF;
+  --bg-sidebar: #E5EAD9;
+  --bg-panel: #EAEEDB;
+  --bg-accent-soft: #E5EAD9;
+  --bg-input: #FFFFFF;
+
+  --blush: #DDE5CE;
+  --blush-soft: #EAEFE0;
+  --peach: #E3DCEB;
+  --peach-soft: #EFEAF5;
+  --ivory: #FAF8EF;
+  --dusty-rose: #AAB99B;
+  --dusty-rose-deep: #344B3A;
+  --sage: #AAB99B;
+  --sage-deep: #758A65;
+  --warm-brown: #76624F;
+  --warm-brown-deep: #374437;
+
+  --text-primary: #374437;
+  --text-secondary: #566454;
+  --text-muted: #76624F;
+  --text-on-accent: #FAF8EF;
+
+  --border-subtle: rgba(117, 138, 101, 0.26);
+  --border-medium: rgba(52, 75, 58, 0.36);
+  --border-focus: #344B3A;
+
+  --btn-primary-bg: linear-gradient(135deg, #344B3A, #526B4D);
+  --btn-primary-text: #FAF8EF;
+  --hero-art-url: url('../assets/illustrations/garden-hero.svg');
+  --hero-art-opacity: 0.72;
+  --toast-bg: #344B3A;
+  --toast-text: #FAF8EF;
+  --nav-active-text: #344B3A;
+  --soft-text: #344B3A;
+
+  --chart-1: #344B3A;
+  --chart-2: #758A65;
+  --chart-3: #C9BDD4;
+  --chart-4: #AAB99B;
+  --chart-5: #76624F;
+  --chart-6: #94A882;
+  --chart-ring-track: #E5EAD9;
+  --chart-ring-fill: #344B3A;
+
+  --status-success: #344B3A;
+  --status-success-bg: #E1EBDA;
+  --status-warning: #8C6D46;
+  --status-warning-bg: #F5ECD9;
+  --status-danger: #A65252;
+  --status-danger-bg: #F8E5E5;
+  --status-info: #6B6280;
+  --status-info-bg: #ECE7F2;
+
+  --shadow-xs: 0 1px 3px rgba(55, 68, 55, 0.06);
+  --shadow-sm: 0 4px 14px rgba(55, 68, 55, 0.08);
+  --shadow-md: 0 10px 28px rgba(55, 68, 55, 0.11);
+  --shadow-lg: 0 18px 42px rgba(52, 75, 58, 0.15);
+
+  color-scheme: light;
+}
+
+/* ==========================================================================
+   4. MIDNIGHT GOTHIC 2 — Theatrical Horror, Blood Crimson, Skulls & Neon
+   ========================================================================== */
+[data-theme="midnight-gothic-2"] {
+  --bg-app: #0A080D;
+  --bg-surface: #14101A;
+  --bg-elevated: #1D1624;
+  --bg-sidebar: #100C15;
+  --bg-panel: #120E18;
+  --bg-accent-soft: #281526;
+  --bg-input: #17111E;
+
+  --blush: #3A0A1B;
+  --blush-soft: #260A18;
+  --peach: #2B1338;
+  --peach-soft: #1F0F2B;
+  --ivory: #14101A;
+  --dusty-rose: #990F2B;
+  --dusty-rose-deep: #FF1E56;
+  --sage: #4B7F2C;
+  --sage-deep: #8CFF32;
+  --warm-brown: #D3C2DA;
+  --warm-brown-deep: #F7EEF6;
+
+  --text-primary: #F7EEF6;
+  --text-secondary: #D3C2DA;
+  --text-muted: #9B88A6;
+  --text-on-accent: #FFFFFF;
+
+  --border-subtle: rgba(184, 77, 255, 0.24);
+  --border-medium: rgba(255, 30, 86, 0.45);
+  --border-focus: #FF1E56;
+
+  --font-serif: 'UnifrakturMaguntia', 'Cormorant Garamond', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+
+  --btn-primary-bg: linear-gradient(135deg, #990F2B, #6B051A 60%, #4D124F);
+  --btn-primary-text: #FFFFFF;
+  --hero-art-url: url('../assets/illustrations/gothic2-hero.svg');
+  --hero-art-opacity: 0.88;
+  --toast-bg: #990F2B;
+  --toast-text: #FFFFFF;
+  --nav-active-text: #FFFFFF;
+  --soft-text: #F7EEF6;
+
+  --chart-1: #FF1E56;
+  --chart-2: #B84DFF;
+  --chart-3: #8CFF32;
+  --chart-4: #990F2B;
+  --chart-5: #00E5FF;
+  --chart-6: #D946EF;
+  --chart-ring-track: #2B1338;
+  --chart-ring-fill: #8CFF32;
+
+  --status-success: #8CFF32;
+  --status-success-bg: rgba(140, 255, 50, 0.14);
+  --status-warning: #FFB020;
+  --status-warning-bg: rgba(255, 176, 32, 0.16);
+  --status-danger: #FF1E56;
+  --status-danger-bg: rgba(255, 30, 86, 0.18);
+  --status-info: #B84DFF;
+  --status-info-bg: rgba(184, 77, 255, 0.18);
+
+  --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.6), 0 0 12px rgba(184, 77, 255, 0.12);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.72), 0 0 18px rgba(255, 30, 86, 0.16);
+  --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.85), 0 0 24px rgba(184, 77, 255, 0.22);
+
+  color-scheme: dark;
+}

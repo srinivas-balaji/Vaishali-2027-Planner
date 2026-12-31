@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="blossomGrad" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#FFF9F2"/>
+      <stop offset="65%" stop-color="#F8E3DF"/>
+      <stop offset="100%" stop-color="#E5BEBE"/>
+    </radialGradient>
+  </defs>
+  <path d="M12 136 Q84 102 146 68 T228 24" stroke="#8C7370" stroke-width="3" stroke-linecap="round"/>
+  <path d="M88 100 Q110 120 140 126" stroke="#8C7370" stroke-width="2" stroke-linecap="round"/>
+  <path d="M148 66 Q142 36 160 18" stroke="#8C7370" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M62 110 C50 96, 56 80, 70 86 C72 98, 68 106, 62 110 Z" fill="#B8C7AC" opacity="0.85"/>
+  <path d="M174 52 C186 38, 202 42, 198 56 C188 60, 180 56, 174 52 Z" fill="#B8C7AC" opacity="0.85"/>
+  <g transform="translate(96, 86)">
+    <circle cx="0" cy="-12" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="11" cy="-4" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="7" cy="9" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="-7" cy="9" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="-11" cy="-4" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="0" cy="0" r="4.5" fill="#D9A79C"/>
+  </g>
+  <g transform="translate(154, 62) scale(0.85)">
+    <circle cx="0" cy="-12" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="11" cy="-4" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="7" cy="9" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="-7" cy="9" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="-11" cy="-4" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="0" cy="0" r="4.5" fill="#D9A79C"/>
+  </g>
+  <g transform="translate(204, 34) scale(0.68)">
+    <circle cx="0" cy="-12" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="11" cy="-4" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="7" cy="9" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="-7" cy="9" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="-11" cy="-4" r="10" fill="url(#blossomGrad)"/>
+    <circle cx="0" cy="0" r="4.5" fill="#D9A79C"/>
+  </g>
+  <ellipse cx="142" cy="126" rx="7" ry="4.5" transform="rotate(15 142 126)" fill="#E6B8B3"/>
+  <ellipse cx="161" cy="17" rx="6" ry="4" transform="rotate(-40 161 17)" fill="#E6B8B3"/>
+</svg>

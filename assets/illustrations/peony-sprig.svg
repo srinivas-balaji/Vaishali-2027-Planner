@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="petal1" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#FFF9F2"/>
+      <stop offset="55%" stop-color="#F8E3DF"/>
+      <stop offset="100%" stop-color="#D9B5B5"/>
+    </radialGradient>
+    <radialGradient id="petal2" cx="45%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#F6D5C6"/>
+      <stop offset="70%" stop-color="#E6B8B3"/>
+      <stop offset="100%" stop-color="#C99696"/>
+    </radialGradient>
+    <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C9D6BE"/>
+      <stop offset="100%" stop-color="#96AA87"/>
+    </linearGradient>
+  </defs>
+  <path d="M98 118 C70 128, 42 152, 34 172 C58 168, 84 150, 98 124 Z" fill="url(#leafGrad)" opacity="0.85"/>
+  <path d="M104 122 C132 134, 154 158, 162 178 C136 172, 114 152, 102 126 Z" fill="url(#leafGrad)" opacity="0.8"/>
+  <path d="M96 92 C64 78, 34 86, 22 104 C44 108, 72 106, 94 96 Z" fill="url(#leafGrad)" opacity="0.75"/>
+  <path d="M106 90 C138 74, 168 82, 180 100 C158 106, 130 104, 108 94 Z" fill="url(#leafGrad)" opacity="0.75"/>
+  <path d="M100 102 Q99 144 92 186" stroke="#8C9F7D" stroke-width="2.5" stroke-linecap="round"/>
+  <ellipse cx="100" cy="68" rx="34" ry="26" fill="url(#petal1)" opacity="0.92"/>
+  <ellipse cx="70" cy="84" rx="28" ry="24" transform="rotate(-24 70 84)" fill="url(#petal1)" opacity="0.9"/>
+  <ellipse cx="130" cy="84" rx="28" ry="24" transform="rotate(24 130 84)" fill="url(#petal1)" opacity="0.9"/>
+  <ellipse cx="82" cy="108" rx="26" ry="20" transform="rotate(18 82 108)" fill="url(#petal2)" opacity="0.88"/>
+  <ellipse cx="118" cy="108" rx="26" ry="20" transform="rotate(-18 118 108)" fill="url(#petal2)" opacity="0.88"/>
+  <circle cx="100" cy="86" r="24" fill="url(#petal2)" opacity="0.92"/>
+  <path d="M82 84 Q100 64 118 84 Q108 104 100 102 Q92 104 82 84 Z" fill="#FFF9F2" opacity="0.85"/>
+  <path d="M89 86 Q100 72 111 86 Q104 97 100 96 Q96 97 89 86 Z" fill="#D9B5B5" opacity="0.65"/>
+  <circle cx="100" cy="84" r="5" fill="#E6B87A" opacity="0.85"/>
+  <circle cx="95" cy="81" r="1.5" fill="#735B59" opacity="0.45"/>
+  <circle cx="105" cy="81" r="1.5" fill="#735B59" opacity="0.45"/>
+  <circle cx="100" cy="78" r="1.5" fill="#735B59" opacity="0.45"/>
+</svg>
