@@ -6,7 +6,7 @@ import { getAll, saveRecord, deleteRecord, getSettings } from './storage.js';
 import {
   escapeHtml, getTodayISO, parseISODate, toISODate, addDaysISO,
   getWeekStartISO, formatDateLong, formatDateShort, formatMonthYear,
-  daysInMonth, openModal, closeModal, confirmAction, showToast, uid, downloadICS
+  daysInMonth, openModal, closeModal, confirmAction, showToast, uid, downloadICS, openGoogleCalendarLink
 } from './utils.js';
 import { icon } from './icons.js';
 import { openTaskModal } from './tasks.js';
@@ -144,6 +144,7 @@ export function openEventModal(existing = null, defaultDate = null) {
       </div>
       <div class="dialog-footer" style="padding:0;border:0;padding-top:8px;flex-wrap:wrap;">
         ${existing ? `<button type="button" class="btn btn-danger" id="ev-delete-btn" style="margin-inline-end:auto;">${icon('trash', 15)} Delete</button>` : ''}
+        <button type="button" class="btn btn-soft btn-sm" id="ev-gcal-btn" title="Open in Google Calendar with details pre-filled">${icon('calendar', 14)} Google Cal</button>
         <button type="button" class="btn btn-soft btn-sm" id="ev-ics-btn" title="Export to Google/Apple Calendar for device alarms">${icon('download', 14)} .ics Alarm</button>
         <button type="button" class="btn btn-secondary" id="ev-cancel-btn">Cancel</button>
         <button type="submit" class="btn btn-primary">${existing ? 'Save Changes' : 'Add Event'}</button>
@@ -159,6 +160,17 @@ export function openEventModal(existing = null, defaultDate = null) {
     });
 
     body.querySelector('#ev-cancel-btn').addEventListener('click', closeModal);
+    body.querySelector('#ev-gcal-btn').addEventListener('click', () => {
+      const isAllDay = allDayCb.checked;
+      openGoogleCalendarLink({
+        title: body.querySelector('#ev-title').value.trim(),
+        description: body.querySelector('#ev-desc').value.trim(),
+        date: body.querySelector('#ev-date').value,
+        startTime: isAllDay ? '' : body.querySelector('#ev-start').value,
+        endTime: isAllDay ? '' : body.querySelector('#ev-end').value,
+        recurrence: body.querySelector('#ev-recurrence').value,
+      });
+    });
     body.querySelector('#ev-ics-btn').addEventListener('click', () => {
       const isAllDay = allDayCb.checked;
       downloadICS({

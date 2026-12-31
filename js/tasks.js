@@ -5,7 +5,7 @@
 import { getAll, saveRecord, deleteRecord } from './storage.js';
 import {
   escapeHtml, getTodayISO, addDaysISO, parseISODate, toISODate,
-  formatDateShort, openModal, closeModal, confirmAction, showToast, uid, downloadICS
+  formatDateShort, openModal, closeModal, confirmAction, showToast, uid, downloadICS, openGoogleCalendarLink
 } from './utils.js';
 import { icon } from './icons.js';
 
@@ -79,6 +79,7 @@ export function openTaskModal(existing = null) {
         <textarea class="form-control" id="t-desc" rows="3" placeholder="Optional details...">${escapeHtml(existing?.description || '')}</textarea>
       </div>
       <div class="dialog-footer" style="padding:0;border:0;padding-top:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-soft btn-sm" id="t-gcal-btn" title="Open in Google Calendar with details pre-filled">${icon('calendar', 14)} Google Cal</button>
         <button type="button" class="btn btn-soft btn-sm" id="t-ics-btn" style="margin-inline-end:auto;" title="Export to Google/Apple Calendar for device alarms">${icon('download', 14)} .ics Alarm</button>
         <button type="button" class="btn btn-secondary" id="t-cancel">Cancel</button>
         <button type="submit" class="btn btn-primary">${existing ? 'Save Changes' : 'Add Task'}</button>
@@ -88,6 +89,19 @@ export function openTaskModal(existing = null) {
 
   openModal(existing ? 'Edit Task' : 'New Task', html, (body) => {
     body.querySelector('#t-cancel').addEventListener('click', closeModal);
+    body.querySelector('#t-gcal-btn').addEventListener('click', () => {
+      const desc = body.querySelector('#t-desc').value.trim();
+      const prio = body.querySelector('#t-priority').value;
+      const cat = body.querySelector('#t-category').value;
+      const details = [desc, `Category: ${cat} | Priority: ${prio}`].filter(Boolean).join('\n\n');
+      openGoogleCalendarLink({
+        title: body.querySelector('#t-title').value.trim(),
+        description: details,
+        date: body.querySelector('#t-due').value,
+        startTime: body.querySelector('#t-time').value,
+        recurrence: body.querySelector('#t-rec').value,
+      });
+    });
     body.querySelector('#t-ics-btn').addEventListener('click', () => {
       downloadICS({
         title: body.querySelector('#t-title').value.trim(),

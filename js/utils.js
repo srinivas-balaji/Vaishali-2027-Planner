@@ -333,3 +333,40 @@ export function downloadICS({ title, description = '', date, startTime = '', end
   URL.revokeObjectURL(url);
   showToast('Calendar reminder (.ics) downloaded');
 }
+
+/** Open Google Calendar with event/task details pre-filled (1-tap save on phone). */
+export function openGoogleCalendarLink({ title, description = '', date, startTime = '', endTime = '', recurrence = 'none' }) {
+  if (!title || !date) {
+    showToast('Please enter a title and date first.');
+    return;
+  }
+  const cleanDate = date.replace(/-/g, '');
+  let datesParam = `${cleanDate}/${addDaysISO(date, 1).replace(/-/g, '')}`;
+
+  if (startTime) {
+    const startClean = startTime.replace(/:/g, '').padEnd(6, '0').slice(0, 6);
+    let endClean;
+    if (endTime) {
+      endClean = endTime.replace(/:/g, '').padEnd(6, '0').slice(0, 6);
+    } else {
+      const [hh, mm] = startTime.split(':').map(Number);
+      const endH = String((hh + 1) % 24).padStart(2, '0');
+      const endM = String(mm || 0).padStart(2, '0');
+      endClean = `${endH}${endM}00`;
+    }
+    datesParam = `${cleanDate}T${startClean}/${cleanDate}T${endClean}`;
+  }
+
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: title,
+    dates: datesParam,
+    ctz: TIMEZONE,
+  });
+  if (description) params.set('details', description);
+  if (recurrence && recurrence !== 'none') {
+    params.set('recur', `RRULE:FREQ=${recurrence.toUpperCase()}`);
+  }
+
+  window.open(`https://calendar.google.com/calendar/render?${params.toString()}`, '_blank', 'noopener');
+}
