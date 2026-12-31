@@ -5,7 +5,7 @@
 import { getAll, saveRecord, deleteRecord } from './storage.js';
 import {
   escapeHtml, getTodayISO, addDaysISO, parseISODate, toISODate,
-  formatDateShort, openModal, closeModal, confirmAction, showToast, uid
+  formatDateShort, openModal, closeModal, confirmAction, showToast, uid, downloadICS
 } from './utils.js';
 import { icon } from './icons.js';
 
@@ -78,7 +78,8 @@ export function openTaskModal(existing = null) {
         <label class="form-label" for="t-desc">Description</label>
         <textarea class="form-control" id="t-desc" rows="3" placeholder="Optional details...">${escapeHtml(existing?.description || '')}</textarea>
       </div>
-      <div class="dialog-footer" style="padding:0;border:0;padding-top:8px;">
+      <div class="dialog-footer" style="padding:0;border:0;padding-top:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-soft btn-sm" id="t-ics-btn" style="margin-inline-end:auto;" title="Export to Google/Apple Calendar for device alarms">${icon('download', 14)} .ics Alarm</button>
         <button type="button" class="btn btn-secondary" id="t-cancel">Cancel</button>
         <button type="submit" class="btn btn-primary">${existing ? 'Save Changes' : 'Add Task'}</button>
       </div>
@@ -87,6 +88,14 @@ export function openTaskModal(existing = null) {
 
   openModal(existing ? 'Edit Task' : 'New Task', html, (body) => {
     body.querySelector('#t-cancel').addEventListener('click', closeModal);
+    body.querySelector('#t-ics-btn').addEventListener('click', () => {
+      downloadICS({
+        title: body.querySelector('#t-title').value.trim(),
+        description: body.querySelector('#t-desc').value.trim(),
+        date: body.querySelector('#t-due').value,
+        startTime: body.querySelector('#t-time').value,
+      });
+    });
     body.querySelector('#task-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const record = {

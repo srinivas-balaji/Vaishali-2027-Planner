@@ -207,10 +207,14 @@ export async function renderSettings(container) {
                 Enable Reminders
               </button>
               <button type="button" class="btn btn-soft btn-sm" id="set-test-alert-btn">
-                Test Alert
+                Test Alert &amp; Chime
               </button>
             </div>
           </div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer;font-size:0.86rem;">
+            <input type="checkbox" id="set-sound-cb" ${settings.soundEnabled !== false ? 'checked' : ''}>
+            <span>Play alert chime when app is open</span>
+          </label>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:10px;">
@@ -268,6 +272,11 @@ export async function renderSettings(container) {
   });
 
   container.querySelector('#set-test-alert-btn')?.addEventListener('click', sendTestAlert);
+
+  container.querySelector('#set-sound-cb')?.addEventListener('change', async (e) => {
+    await updateSettings({ soundEnabled: e.target.checked });
+    showToast(e.target.checked ? 'Alert chime enabled' : 'Alert chime muted');
+  });
 
   container.querySelector('#set-export-json').addEventListener('click', exportAllDataAsJSON);
   container.querySelector('#set-export-csv').addEventListener('click', exportFinanceCSV);

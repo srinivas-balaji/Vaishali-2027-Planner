@@ -1,5 +1,5 @@
 /* ==========================================================================
-   2027 Planner — Local Reminder & Push Notification Engine
+   2027 Planner — Local Reminder, Web Audio Chime & Notification Engine
    ========================================================================== */
 
 import { getAll, getSettings, subscribe } from './storage.js';
@@ -7,6 +7,55 @@ import { getTodayISO, getNowTime, showToast } from './utils.js';
 import { expandEventsForRange } from './calendar.js';
 
 let intervalId = null;
+let audioCtx = null;
+
+function getAudioContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+/** Unlock Web Audio on first user interaction so scheduled chimes can play. */
+function bindAudioUnlock() {
+  const unlock = () => {
+    getAudioContext();
+    window.removeEventListener('pointerdown', unlock);
+    window.removeEventListener('keydown', unlock);
+  };
+  window.addEventListener('pointerdown', unlock, { once: true });
+  window.addEventListener('keydown', unlock, { once: true });
+}
+
+/** Play a gentle 4-note bell chime using Web Audio API (100% offline). */
+export function playAlertTune() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+    const now = ctx.currentTime;
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.11);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.11 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.45);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.11);
+      osc.stop(now + idx * 0.11 + 0.48);
+    });
+  } catch {
+    // ignore audio playback restrictions
+  }
+}
 
 function wasNotifiedToday(key, todayISO) {
   try {
@@ -24,30 +73,40 @@ function markNotifiedToday(key, todayISO) {
   }
 }
 
-export async function dispatchAlert(title, body) {
+export async function dispatchAlert(title, body, { playSound = true } = {}) {
   showToast(`${title}: ${body}`);
+
+  if (playSound) {
+    const settings = await getSettings();
+    if (settings.soundEnabled !== false) {
+      playAlertTune();
+    }
+  }
 
   if (!('Notification' in window) || Notification.permission !== 'granted') {
     return false;
   }
 
+  const notifOptions = {
+    body,
+    icon: './assets/icons/icon-192.png',
+    badge: './assets/icons/icon-192.png',
+    tag: `planner-${Date.now()}`,
+    vibrate: [200, 100, 200],
+    requireInteraction: true,
+    renotify: true,
+    silent: false,
+  };
+
   try {
     if ('serviceWorker' in navigator) {
       const reg = await navigator.serviceWorker.getRegistration('./');
       if (reg && typeof reg.showNotification === 'function') {
-        await reg.showNotification(title, {
-          body,
-          icon: './assets/icons/icon-192.png',
-          badge: './assets/icons/icon-192.png',
-          tag: `planner-${Date.now()}`,
-        });
+        await reg.showNotification(title, notifOptions);
         return true;
       }
     }
-    new Notification(title, {
-      body,
-      icon: './assets/icons/icon-192.png',
-    });
+    new Notification(title, notifOptions);
     return true;
   } catch {
     return false;
@@ -69,7 +128,7 @@ export async function checkDueReminders() {
   // 1. Events & Reminders due today
   const todayEvents = expandEventsForRange(events, todayISO, todayISO);
   for (const ev of todayEvents) {
-    if (ev.isSuggested) continue; // skip passive holiday entries unless edited/custom
+    if (ev.isSuggested) continue;
     const key = `ev_${ev.id}_${ev.startTime || 'allday'}`;
     if (wasNotifiedToday(key, todayISO)) continue;
 
@@ -121,21 +180,22 @@ export async function checkDueReminders() {
     }
   }
 
-  // Keep lint happy if settings.notificationsEnabled is checked for UI state
   return Boolean(settings.notificationsEnabled);
 }
 
 export async function sendTestAlert() {
   const sentNative = await dispatchAlert(
     '2027 Planner Reminder',
-    'Alerts are active! You will be notified for due tasks, events, and reminders.'
+    'Alerts & chime are active! You will be notified for due tasks, events, and reminders.',
+    { playSound: true }
   );
   if (!sentNative && 'Notification' in window && Notification.permission !== 'granted') {
-    showToast('In-app alert shown. Click "Enable Reminders" to also allow OS push notifications.');
+    showToast('In-app alert & chime played. Click "Enable Reminders" to also allow OS push notifications.');
   }
 }
 
 export function startNotificationScheduler() {
+  bindAudioUnlock();
   if (intervalId) clearInterval(intervalId);
   checkDueReminders();
   intervalId = setInterval(checkDueReminders, 30000);

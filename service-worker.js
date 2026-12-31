@@ -2,7 +2,7 @@
    Vaishali's 2027 Planner — Offline-First Service Worker (GitHub Pages Safe)
    ========================================================================== */
 
-const CACHE_VERSION = 'vaishali-2027-v1.3.0';
+const CACHE_VERSION = 'vaishali-2027-v1.4.0';
 
 const CORE_ASSETS = [
   './',
@@ -98,4 +98,16 @@ self.addEventListener('fetch', (event) => {
       })
     );
   }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow('./');
+    })
+  );
 });

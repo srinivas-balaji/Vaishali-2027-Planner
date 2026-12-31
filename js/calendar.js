@@ -6,7 +6,7 @@ import { getAll, saveRecord, deleteRecord, getSettings } from './storage.js';
 import {
   escapeHtml, getTodayISO, parseISODate, toISODate, addDaysISO,
   getWeekStartISO, formatDateLong, formatDateShort, formatMonthYear,
-  daysInMonth, openModal, closeModal, confirmAction, showToast, uid
+  daysInMonth, openModal, closeModal, confirmAction, showToast, uid, downloadICS
 } from './utils.js';
 import { icon } from './icons.js';
 import { openTaskModal } from './tasks.js';
@@ -142,8 +142,9 @@ export function openEventModal(existing = null, defaultDate = null) {
         <label class="form-label" for="ev-desc">Description</label>
         <textarea class="form-control" id="ev-desc" rows="3" placeholder="Notes, location, or reminder details...">${escapeHtml(existing?.description || '')}</textarea>
       </div>
-      <div class="dialog-footer" style="padding:0;border:0;padding-top:8px;">
+      <div class="dialog-footer" style="padding:0;border:0;padding-top:8px;flex-wrap:wrap;">
         ${existing ? `<button type="button" class="btn btn-danger" id="ev-delete-btn" style="margin-inline-end:auto;">${icon('trash', 15)} Delete</button>` : ''}
+        <button type="button" class="btn btn-soft btn-sm" id="ev-ics-btn" title="Export to Google/Apple Calendar for device alarms">${icon('download', 14)} .ics Alarm</button>
         <button type="button" class="btn btn-secondary" id="ev-cancel-btn">Cancel</button>
         <button type="submit" class="btn btn-primary">${existing ? 'Save Changes' : 'Add Event'}</button>
       </div>
@@ -158,6 +159,16 @@ export function openEventModal(existing = null, defaultDate = null) {
     });
 
     body.querySelector('#ev-cancel-btn').addEventListener('click', closeModal);
+    body.querySelector('#ev-ics-btn').addEventListener('click', () => {
+      const isAllDay = allDayCb.checked;
+      downloadICS({
+        title: body.querySelector('#ev-title').value.trim(),
+        description: body.querySelector('#ev-desc').value.trim(),
+        date: body.querySelector('#ev-date').value,
+        startTime: isAllDay ? '' : body.querySelector('#ev-start').value,
+        endTime: isAllDay ? '' : body.querySelector('#ev-end').value,
+      });
+    });
 
     const delBtn = body.querySelector('#ev-delete-btn');
     if (delBtn && existing) {

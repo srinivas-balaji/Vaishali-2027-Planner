@@ -276,3 +276,60 @@ export function compressImageFile(file, maxDim = 1200, quality = 0.82) {
     img.src = url;
   });
 }
+
+/** Generate and download a standard .ics calendar file with a 15-min alarm. */
+export function downloadICS({ title, description = '', date, startTime = '', endTime = '' }) {
+  if (!title || !date) {
+    showToast('Please enter a title and date first.');
+    return;
+  }
+  const cleanDate = date.replace(/-/g, '');
+  const escICS = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+  let dtStartLine = `DTSTART;VALUE=DATE:${cleanDate}`;
+  let dtEndLine = `DTEND;VALUE=DATE:${addDaysISO(date, 1).replace(/-/g, '')}`;
+
+  if (startTime) {
+    const startClean = startTime.replace(/:/g, '').padEnd(6, '0').slice(0, 6);
+    dtStartLine = `DTSTART;TZID=Asia/Kolkata:${cleanDate}T${startClean}`;
+    if (endTime) {
+      const endClean = endTime.replace(/:/g, '').padEnd(6, '0').slice(0, 6);
+      dtEndLine = `DTEND;TZID=Asia/Kolkata:${cleanDate}T${endClean}`;
+    } else {
+      const [hh, mm] = startTime.split(':').map(Number);
+      const endH = String((hh + 1) % 24).padStart(2, '0');
+      const endM = String(mm || 0).padStart(2, '0');
+      dtEndLine = `DTEND;TZID=Asia/Kolkata:${cleanDate}T${endH}${endM}00`;
+    }
+  }
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//2027 Planner//EN',
+    'BEGIN:VEVENT',
+    `UID:${uid('ics')}@2027planner.local`,
+    `DTSTAMP:${stamp}`,
+    dtStartLine,
+    dtEndLine,
+    `SUMMARY:${escICS(title)}`,
+    `DESCRIPTION:${escICS(description)}`,
+    'BEGIN:VALARM',
+    'TRIGGER:-PT15M',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escICS(title)}`,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'reminder'}-${date}.ics`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Calendar reminder (.ics) downloaded');
+}

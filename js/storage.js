@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS = {
   weekStart: 'monday',
   waterTarget: 8,
   notificationsEnabled: false,
+  soundEnabled: true,
   suggestedHolidaysSeeded: false,
   rightPanelVisible: true,
 };
