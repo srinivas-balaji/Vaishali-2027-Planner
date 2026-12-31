@@ -10,7 +10,7 @@ import {
 import { icon } from './icons.js';
 import { renderProgressRing } from './charts.js';
 import { navigate } from './router.js';
-import { expandEventsForRange, openEventModal } from './calendar.js';
+import { expandAllDatedItemsForRange, openEventModal } from './calendar.js';
 import { openTaskModal } from './tasks.js';
 
 const QUOTES = [
@@ -43,9 +43,9 @@ export async function renderDashboard(container) {
   const dayNum = Math.floor((parseISODate(todayISO) - parseISODate(`${displayYear}-01-01`)) / 86400000);
   const quote = QUOTES[Math.abs(dayNum) % QUOTES.length];
 
-  // Today's tasks & upcoming
+  // Today's tasks & upcoming (includes dated tasks & goals)
   const todayTasks = tasks.filter((t) => t.dueDate === todayISO || (!t.dueDate && !t.completed)).slice(0, 6);
-  const upcomingEvents = expandEventsForRange(events, todayISO, addDaysISO(todayISO, 14)).slice(0, 5);
+  const upcomingEvents = expandAllDatedItemsForRange(events, tasks, goals, [], todayISO, addDaysISO(todayISO, 14)).slice(0, 5);
 
   // Habit progress today
   const todayLogs = new Set(habitLogs.filter((l) => l.date === todayISO && l.completed).map((l) => l.habitId));
@@ -230,7 +230,7 @@ export async function renderDashboard(container) {
         <div class="card-header">
           <h2 class="card-title">${icon('flower', 18)} Little Wins</h2>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:10px;text-align:center;">
           <div style="padding:10px;background:var(--bg-elevated);border-radius:var(--radius-md);">
             <div style="font-family:var(--font-serif);font-size:1.6rem;font-weight:700;">${completedTasksCount}</div>
             <div class="muted" style="font-size:0.75rem;">Tasks Done</div>

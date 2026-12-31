@@ -68,7 +68,7 @@ export async function renderJournal(container) {
       </div>
     </div>
 
-    <div class="grid-2" style="grid-template-columns:minmax(240px, 310px) minmax(0, 1fr);align-items:start;">
+    <div class="journal-layout">
       <!-- Entries Sidebar List -->
       <div class="card" style="padding:14px;">
         <div class="form-grid" style="gap:8px;margin-bottom:12px;">
@@ -78,7 +78,7 @@ export async function renderJournal(container) {
             ${MOODS.map((m) => `<option value="${m.id}" ${journalState.moodFilter === m.id ? 'selected' : ''}>${m.emoji} ${m.id}</option>`).join('')}
           </select>
         </div>
-        <div id="j-entries-list" style="display:flex;flex-direction:column;gap:8px;max-height:520px;overflow-y:auto;">
+        <div id="j-entries-list" class="journal-entries-list">
           ${filtered.length ? filtered.map((e) => `
             <button type="button" data-j-select="${e.id}" class="item-row ${active?.id === e.id ? 'card-blush' : ''}"
               style="text-align:left;width:100%;padding:10px 12px;border-color:${active?.id === e.id ? 'var(--dusty-rose-deep)' : 'var(--border-subtle)'};">

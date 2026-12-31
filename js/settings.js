@@ -6,6 +6,7 @@ import { getSettings, updateSettings, clearAllStores, ensureInitialSetup } from 
 import { escapeHtml, confirmAction, showToast } from './utils.js';
 import { icon } from './icons.js';
 import { exportAllDataAsJSON, importBackupFromFile, exportFinanceCSV } from './backup.js';
+import { sendTestAlert } from './notifications.js';
 
 export const THEMES = [
   {
@@ -201,9 +202,14 @@ export async function renderSettings(container) {
               <strong>Browser Notifications</strong>
               <div class="muted" style="font-size:0.8rem;">Status: ${escapeHtml(notifStatus)}</div>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" id="set-notif-btn" ${!notifSupported ? 'disabled' : ''}>
-              Enable Reminders
-            </button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="set-notif-btn" ${!notifSupported ? 'disabled' : ''}>
+                Enable Reminders
+              </button>
+              <button type="button" class="btn btn-soft btn-sm" id="set-test-alert-btn">
+                Test Alert
+              </button>
+            </div>
           </div>
         </div>
 
@@ -260,6 +266,8 @@ export async function renderSettings(container) {
     showToast(perm === 'granted' ? 'Notifications enabled' : 'Notifications permission not granted');
     renderSettings(container);
   });
+
+  container.querySelector('#set-test-alert-btn')?.addEventListener('click', sendTestAlert);
 
   container.querySelector('#set-export-json').addEventListener('click', exportAllDataAsJSON);
   container.querySelector('#set-export-csv').addEventListener('click', exportFinanceCSV);

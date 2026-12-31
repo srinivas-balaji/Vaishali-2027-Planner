@@ -9,6 +9,7 @@ import {
   daysInMonth, openModal, closeModal, confirmAction, showToast, uid
 } from './utils.js';
 import { icon } from './icons.js';
+import { openTaskModal } from './tasks.js';
 
 export const EVENT_CATEGORIES = [
   { id: 'personal', label: 'Personal', color: '#D9B5B5' },
@@ -202,9 +203,81 @@ export function openEventModal(existing = null, defaultDate = null) {
   });
 }
 
+/** Expand recurring events AND merge dated tasks, goals, and wishlist items within [startISO, endISO]. */
+export function expandAllDatedItemsForRange(events, tasks = [], goals = [], wishlist = [], startISO, endISO) {
+  const eventItems = expandEventsForRange(events, startISO, endISO).map((ev) => ({
+    ...ev,
+    sourceType: 'event',
+  }));
+
+  const taskItems = (tasks || [])
+    .filter((t) => t.dueDate && t.dueDate >= startISO && t.dueDate <= endISO)
+    .map((t) => ({
+      id: `cal_task_${t.id}`,
+      sourceId: t.id,
+      sourceType: 'task',
+      title: `${t.completed ? '✓' : '☐'} ${t.title}`,
+      date: t.dueDate,
+      occurrenceDate: t.dueDate,
+      allDay: !t.dueTime,
+      startTime: t.dueTime || '',
+      endTime: '',
+      category: `Task • ${t.priority || 'Medium'}`,
+      color: t.completed ? '#7F9670' : '#B88787',
+      description: t.description || '',
+      completed: Boolean(t.completed),
+    }));
+
+  const goalItems = (goals || [])
+    .filter((g) => g.targetDate && g.targetDate >= startISO && g.targetDate <= endISO)
+    .map((g) => ({
+      id: `cal_goal_${g.id}`,
+      sourceId: g.id,
+      sourceType: 'goal',
+      title: `🎯 ${g.title}`,
+      date: g.targetDate,
+      occurrenceDate: g.targetDate,
+      allDay: true,
+      startTime: '',
+      endTime: '',
+      category: `Goal • ${g.category || 'Personal'}`,
+      color: '#758A65',
+      description: g.description || '',
+    }));
+
+  const wishItems = (wishlist || [])
+    .filter((w) => w.targetDate && w.targetDate >= startISO && w.targetDate <= endISO)
+    .map((w) => ({
+      id: `cal_wish_${w.id}`,
+      sourceId: w.id,
+      sourceType: 'wishlist',
+      title: `⭐ ${w.title}`,
+      date: w.targetDate,
+      occurrenceDate: w.targetDate,
+      allDay: true,
+      startTime: '',
+      endTime: '',
+      category: `Wishlist • ${w.category || ''}`,
+      color: '#E0A97B',
+      description: w.description || '',
+    }));
+
+  return [...eventItems, ...taskItems, ...goalItems, ...wishItems].sort((a, b) => {
+    if (a.occurrenceDate !== b.occurrenceDate) return a.occurrenceDate.localeCompare(b.occurrenceDate);
+    if (a.allDay && !b.allDay) return -1;
+    if (!a.allDay && b.allDay) return 1;
+    return (a.startTime || '').localeCompare(b.startTime || '');
+  });
+}
+
 export async function renderCalendar(container) {
-  const settings = await getSettings();
-  const events = await getAll('events');
+  const [settings, events, tasks, goals, wishlist] = await Promise.all([
+    getSettings(),
+    getAll('events'),
+    getAll('tasks'),
+    getAll('goals'),
+    getAll('wishlist'),
+  ]);
   const todayISO = getTodayISO();
 
   // Default selectedDate to 2027-01-01 if not yet in 2027, or today if in 2027
@@ -221,7 +294,7 @@ export async function renderCalendar(container) {
   if (state.view === 'year') {
     const yearStart = `${state.year}-01-01`;
     const yearEnd = `${state.year}-12-31`;
-    const yearEvents = expandEventsForRange(events, yearStart, yearEnd);
+    const yearEvents = expandAllDatedItemsForRange(events, tasks, goals, wishlist, yearStart, yearEnd);
     const byDate = new Map();
     yearEvents.forEach((ev) => {
       if (!byDate.has(ev.occurrenceDate)) byDate.set(ev.occurrenceDate, []);
@@ -279,7 +352,7 @@ export async function renderCalendar(container) {
     const totalCells = Math.ceil((startOffset + totalDays) / 7) * 7;
     const gridEndISO = addDaysISO(gridStartISO, totalCells - 1);
 
-    const occs = expandEventsForRange(events, gridStartISO, gridEndISO);
+    const occs = expandAllDatedItemsForRange(events, tasks, goals, wishlist, gridStartISO, gridEndISO);
     const byDate = new Map();
     occs.forEach((o) => {
       if (!byDate.has(o.occurrenceDate)) byDate.set(o.occurrenceDate, []);
@@ -326,7 +399,7 @@ export async function renderCalendar(container) {
   } else if (state.view === 'week') {
     const weekStart = getWeekStartISO(state.selectedDate, settings.weekStart);
     const weekEnd = addDaysISO(weekStart, 6);
-    const occs = expandEventsForRange(events, weekStart, weekEnd);
+    const occs = expandAllDatedItemsForRange(events, tasks, goals, wishlist, weekStart, weekEnd);
 
     let cols = '';
     for (let i = 0; i < 7; i++) {
@@ -341,11 +414,11 @@ export async function renderCalendar(container) {
             <button type="button" class="btn-icon btn-sm" data-add-event-date="${iso}" aria-label="Add event on ${iso}">${icon('plus', 15)}</button>
           </div>
           ${dayEvents.length ? dayEvents.map((ev) => `
-            <div class="item-row" style="padding:8px 10px;margin-bottom:6px;cursor:pointer;" data-edit-event="${ev.id}">
+            <div class="item-row" style="padding:8px 10px;margin-bottom:6px;cursor:pointer;" ${ev.sourceType === 'task' ? `data-cal-task="${ev.sourceId}"` : ev.sourceType === 'event' ? `data-edit-event="${ev.id}"` : ''}>
               <span class="event-dot" style="background:${ev.color || 'var(--dusty-rose)'};margin-top:6px;"></span>
               <div style="min-inline-size:0;flex:1;">
                 <div style="font-weight:600;font-size:0.86rem;">${escapeHtml(ev.title)}</div>
-                <div class="muted" style="font-size:0.75rem;">${ev.allDay ? 'All day' : `${ev.startTime || ''} – ${ev.endTime || ''}`}</div>
+                <div class="muted" style="font-size:0.75rem;">${ev.allDay ? 'All day' : `${ev.startTime || ''}${ev.endTime ? ` – ${ev.endTime}` : ''}`}</div>
               </div>
             </div>
           `).join('') : '<p class="muted" style="font-size:0.8rem;">No events</p>'}
@@ -355,7 +428,7 @@ export async function renderCalendar(container) {
     mainViewHtml = `<div class="grid-auto">${cols}</div>`;
   } else {
     // Daily agenda view
-    const occs = expandEventsForRange(events, state.selectedDate, state.selectedDate);
+    const occs = expandAllDatedItemsForRange(events, tasks, goals, wishlist, state.selectedDate, state.selectedDate);
     mainViewHtml = `
       <div class="card">
         <div class="card-header">
@@ -373,10 +446,11 @@ export async function renderCalendar(container) {
                   <div style="font-weight:700;">${escapeHtml(ev.title)}
                     ${ev.isSuggested ? '<span class="badge badge-warning" style="margin-left:6px;">Suggested Date</span>' : ''}
                   </div>
-                  <div class="muted">${ev.allDay ? 'All day' : `${ev.startTime} – ${ev.endTime}`} • ${escapeHtml(ev.category)}</div>
+                  <div class="muted">${ev.allDay ? 'All day' : `${ev.startTime}${ev.endTime ? ` – ${ev.endTime}` : ''}`} • ${escapeHtml(ev.category)}</div>
                   ${ev.description ? `<p style="font-size:0.88rem;margin-top:4px;">${escapeHtml(ev.description)}</p>` : ''}
                 </div>
-                <button type="button" class="btn-icon" data-edit-event="${ev.id}" aria-label="Edit event">${icon('edit', 16)}</button>
+                ${ev.sourceType === 'event' ? `<button type="button" class="btn-icon" data-edit-event="${ev.id}" aria-label="Edit event">${icon('edit', 16)}</button>` : ''}
+                ${ev.sourceType === 'task' ? `<button type="button" class="btn-icon" data-cal-task="${ev.sourceId}" aria-label="Edit task">${icon('edit', 16)}</button>` : ''}
               </div>
             `).join('')}
           </div>
@@ -392,7 +466,7 @@ export async function renderCalendar(container) {
   }
 
   // Selected date agenda panel below month/year view
-  const selectedEvents = expandEventsForRange(events, state.selectedDate, state.selectedDate);
+  const selectedEvents = expandAllDatedItemsForRange(events, tasks, goals, wishlist, state.selectedDate, state.selectedDate);
 
   container.innerHTML = `
     <div class="page-header">
@@ -441,9 +515,10 @@ export async function renderCalendar(container) {
                   <div style="font-weight:600;">${escapeHtml(ev.title)}
                     ${ev.isSuggested ? '<span class="badge badge-warning" style="margin-left:6px;">Suggested date</span>' : ''}
                   </div>
-                  <div class="muted">${ev.allDay ? 'All day' : `${ev.startTime} – ${ev.endTime}`} • ${escapeHtml(ev.category)}</div>
+                  <div class="muted">${ev.allDay ? 'All day' : `${ev.startTime}${ev.endTime ? ` – ${ev.endTime}` : ''}`} • ${escapeHtml(ev.category)}</div>
                 </div>
-                <button type="button" class="btn-icon" data-edit-event="${ev.id}" aria-label="Edit event">${icon('edit', 15)}</button>
+                ${ev.sourceType === 'event' ? `<button type="button" class="btn-icon" data-edit-event="${ev.id}" aria-label="Edit event">${icon('edit', 15)}</button>` : ''}
+                ${ev.sourceType === 'task' ? `<button type="button" class="btn-icon" data-cal-task="${ev.sourceId}" aria-label="Edit task">${icon('edit', 15)}</button>` : ''}
               </div>
             `).join('')}
           </div>
@@ -537,6 +612,13 @@ export async function renderCalendar(container) {
     btn.addEventListener('click', () => {
       const ev = events.find((x) => x.id === btn.dataset.editEvent);
       if (ev) openEventModal(ev);
+    });
+  });
+
+  container.querySelectorAll('[data-cal-task]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const t = tasks.find((x) => x.id === btn.dataset.calTask);
+      if (t) openTaskModal(t);
     });
   });
 }

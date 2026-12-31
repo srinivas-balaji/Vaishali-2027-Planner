@@ -7,7 +7,7 @@ import { ROUTES, registerRoute, navigate, renderCurrentRoute, getCurrentRoute, i
 import { icon, hydrateIcons } from './icons.js';
 import { escapeHtml, getTodayISO, addDaysISO, formatDateShort, openModal, closeModal, showToast } from './utils.js';
 import { renderDashboard } from './dashboard.js';
-import { renderCalendar, expandEventsForRange, openEventModal } from './calendar.js';
+import { renderCalendar, expandAllDatedItemsForRange, openEventModal } from './calendar.js';
 import { renderPlanner } from './planner.js';
 import { renderTasks, openTaskModal } from './tasks.js';
 import { renderHabits } from './habits.js';
@@ -17,6 +17,7 @@ import { renderGoals } from './goals.js';
 import { renderWishlist, renderNotes } from './collections.js';
 import { renderSelfCare } from './selfcare.js';
 import { renderSettings, applyTheme, THEMES, normalizeThemeId } from './settings.js';
+import { startNotificationScheduler } from './notifications.js';
 
 let deferredInstallPrompt = null;
 
@@ -91,8 +92,13 @@ async function renderRightPanel() {
   const panel = document.getElementById('right-panel');
   if (!panel) return;
   const todayISO = getTodayISO();
-  const [events, tasks] = await Promise.all([getAll('events'), getAll('tasks')]);
-  const upcoming = expandEventsForRange(events, todayISO, addDaysISO(todayISO, 7)).slice(0, 4);
+  const [events, tasks, goals, wishlist] = await Promise.all([
+    getAll('events'),
+    getAll('tasks'),
+    getAll('goals'),
+    getAll('wishlist'),
+  ]);
+  const upcoming = expandAllDatedItemsForRange(events, tasks, goals, wishlist, todayISO, addDaysISO(todayISO, 7)).slice(0, 4);
   const openTasksCount = tasks.filter((t) => !t.completed).length;
   const quickScratch = localStorage.getItem('vaishali_quick_scratch') || '';
 
@@ -240,15 +246,16 @@ async function bootstrap() {
   // Reactive updates when data changes anywhere
   subscribe(() => {
     renderRightPanel();
-    if (getCurrentRoute() === 'dashboard') {
-      const vc = document.getElementById('view-container');
-      if (vc) renderDashboard(vc);
-    }
+    const route = getCurrentRoute();
+    const vc = document.getElementById('view-container');
+    if (vc && route === 'dashboard') renderDashboard(vc);
+    if (vc && route === 'calendar') renderCalendar(vc);
   });
 
   await renderCurrentRoute();
   await renderRightPanel();
   registerServiceWorker();
+  startNotificationScheduler();
 
   // First-screen name onboarding when no name has been set yet
   if (!settings.hasCompletedOnboarding && !settings.displayName) {

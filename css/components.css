@@ -439,6 +439,21 @@ dialog::backdrop {
 }
 
 /* Paper Journal Surface */
+.journal-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 310px) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.journal-entries-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
 .journal-paper {
   position: relative;
   background-color: var(--bg-elevated);
@@ -515,6 +530,7 @@ dialog::backdrop {
 
 .calendar-day {
   min-block-size: 76px;
+  min-inline-size: 0;
   padding: 6px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
