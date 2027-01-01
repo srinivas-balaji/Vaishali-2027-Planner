@@ -649,3 +649,122 @@ dialog::backdrop {
   border: 1px solid rgba(255, 30, 86, 0.55);
   box-shadow: 0 0 12px rgba(255, 30, 86, 0.28);
 }
+
+/* ==========================================================================
+   Softhour-Inspired Bento Rituals (Water Glass, Book Animation, Draggable Board)
+   ========================================================================== */
+
+.bento-rituals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-5);
+  margin-block-end: var(--space-5);
+}
+
+.ritual-widget {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Pouring Water Glass SVG Animation */
+.water-glass-wrap {
+  position: relative;
+  inline-size: 76px;
+  block-size: 94px;
+  flex-shrink: 0;
+}
+
+.water-stream {
+  opacity: 0;
+  transform-origin: top center;
+}
+
+.water-glass-wrap.is-pouring .water-stream {
+  animation: pourStream 850ms var(--ease-soft);
+}
+
+.water-glass-wrap.is-pouring .water-wave {
+  animation: waterRipple 850ms ease-in-out;
+}
+
+@keyframes pourStream {
+  0% { opacity: 0; transform: scaleY(0); }
+  20% { opacity: 0.95; transform: scaleY(1); }
+  80% { opacity: 0.95; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(0.2); }
+}
+
+@keyframes waterRipple {
+  0%, 100% { transform: translateX(0); }
+  35% { transform: translateX(-4px) scaleY(1.06); }
+  70% { transform: translateX(3px) scaleY(0.96); }
+}
+
+/* Open Book & Page-Turn SVG Animation */
+.book-widget-wrap {
+  position: relative;
+  inline-size: 86px;
+  block-size: 76px;
+  flex-shrink: 0;
+}
+
+.book-turning-page {
+  transform-origin: left center;
+}
+
+.book-widget-wrap.is-turning .book-turning-page {
+  animation: pageTurn 780ms var(--ease-soft);
+}
+
+@keyframes pageTurn {
+  0% { transform: scaleX(1); opacity: 0.95; }
+  45% { transform: scaleX(-0.9); opacity: 0.65; }
+  100% { transform: scaleX(1); opacity: 0.95; }
+}
+
+/* Draggable Free-Form Vision Board Canvas */
+.vision-board-canvas {
+  position: relative;
+  min-block-size: 420px;
+  border-radius: var(--radius-xl);
+  border: 1.5px dashed var(--border-medium);
+  background-color: var(--bg-panel);
+  background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+  background-size: 22px 22px;
+  overflow: hidden;
+  padding: var(--space-4);
+}
+
+.vision-pin-card {
+  position: absolute;
+  inline-size: 210px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-medium);
+  box-shadow: var(--shadow-md);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition: box-shadow var(--transition-fast);
+}
+
+.vision-pin-card:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+.vision-pin-card.is-dragging {
+  cursor: grabbing;
+  box-shadow: var(--shadow-lg);
+  transform: scale(1.03);
+  z-index: 50 !important;
+}
+
+.vision-pin-card img {
+  inline-size: 100%;
+  block-size: 150px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}

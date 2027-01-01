@@ -2,16 +2,17 @@
    Vaishali's 2027 Planner — Home Dashboard (Daily Bloom, Little Wins, Memories)
    ========================================================================== */
 
-import { getAll, getSettings, saveRecord } from './storage.js';
+import { getAll, getById, getSettings, saveRecord } from './storage.js';
 import {
   escapeHtml, getTodayISO, addDaysISO, formatDateLong, formatDateShort,
   formatMonthYear, daysInMonth, parseISODate, formatCurrency, toMinorUnits, openModal
 } from './utils.js';
 import { icon } from './icons.js';
-import { renderProgressRing } from './charts.js';
+import { renderProgressRing, renderWaterGlassSVG, renderOpenBookSVG } from './charts.js';
 import { navigate } from './router.js';
 import { expandAllDatedItemsForRange, openEventModal } from './calendar.js';
 import { openTaskModal } from './tasks.js';
+import { renderVisionBoardCanvasHtml, wireDraggableVisionBoard, openVisionUploadModal } from './goals.js';
 
 const QUOTES = [
   '“Bloom gently, at your own pace. Every petal opens in its own season.”',
@@ -22,6 +23,9 @@ const QUOTES = [
   '“Progress is not a race; it is a garden tended with kindness.”',
 ];
 
+let animateWaterNext = false;
+let animateBookNext = false;
+
 export async function renderDashboard(container) {
   const settings = await getSettings();
   const todayISO = getTodayISO();
@@ -29,7 +33,7 @@ export async function renderDashboard(container) {
   const displayYear = Number(refDate.slice(0, 4));
   const displayMonth = Number(refDate.slice(5, 7)) - 1;
 
-  const [tasks, events, habits, habitLogs, goals, transactions, journalEntries] = await Promise.all([
+  const [tasks, events, habits, habitLogs, goals, transactions, journalEntries, selfCareToday, visionImages] = await Promise.all([
     getAll('tasks'),
     getAll('events'),
     getAll('habits'),
@@ -37,7 +41,19 @@ export async function renderDashboard(container) {
     getAll('goals'),
     getAll('transactions'),
     getAll('journalEntries'),
+    getById('selfCareLogs', todayISO),
+    getAll('visionBoardImages'),
   ]);
+
+  const waterTarget = Number(settings.waterTarget) || 8;
+  const waterCount = selfCareToday?.waterCount || 0;
+  const waterPct = Math.min(100, Math.round((waterCount / waterTarget) * 100));
+  const readingBook = selfCareToday?.readingBook || '';
+  const readingMinutes = selfCareToday?.readingMinutes || 0;
+  const isPouring = animateWaterNext;
+  const isTurning = animateBookNext;
+  animateWaterNext = false;
+  animateBookNext = false;
 
   // Quote rotates by day of year
   const dayNum = Math.floor((parseISODate(todayISO) - parseISODate(`${displayYear}-01-01`)) / 86400000);
@@ -224,6 +240,41 @@ export async function renderDashboard(container) {
       </div>
     </div>
 
+    <!-- Calm Rituals Bento (Water Glass & Reading Book Animations) -->
+    <div class="bento-rituals-grid">
+      <div class="card card-blush ritual-widget">
+        ${renderWaterGlassSVG(waterPct, isPouring)}
+        <div style="flex:1;min-inline-size:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <h2 class="card-title" style="font-size:1.15rem;">Hydration</h2>
+            <span class="badge badge-sage">${waterCount} / ${waterTarget}</span>
+          </div>
+          <p class="muted" style="font-size:0.82rem;margin:4px 0 10px;">Pour a calm glass of water</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="dash-water-plus">+1 Glass</button>
+            <button type="button" class="btn btn-soft btn-sm" data-nav="selfcare">Self-Care</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-peach ritual-widget">
+        ${renderOpenBookSVG(readingMinutes, isTurning)}
+        <div style="flex:1;min-inline-size:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <h2 class="card-title" style="font-size:1.15rem;">Reading Ribbon</h2>
+            <span class="badge">${readingMinutes} min</span>
+          </div>
+          <p class="muted" style="font-size:0.82rem;margin:4px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            ${readingBook ? escapeHtml(readingBook) : 'Log a quiet reading break'}
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="dash-read-plus">+10m Read</button>
+            <button type="button" class="btn btn-soft btn-sm" data-nav="selfcare">Update</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Little Wins & Memories of 2027 -->
     <div class="grid-2">
       <div class="card card-blush">
@@ -263,9 +314,44 @@ export async function renderDashboard(container) {
         ` : '<p class="muted">Star favourite journal entries or complete goals to collect your 2027 memories here.</p>'}
       </div>
     </div>
+
+    <!-- Remember What You Need — Draggable Vision Board at End of Home Screen -->
+    <section class="card" style="margin-top:20px;" aria-labelledby="dash-vision-heading">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="dash-vision-heading">${icon('target', 18)} Remember What You Need — Vision Board</h2>
+          <p class="muted" style="margin-top:4px;">Drag photos across your board to arrange what inspires you most.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-soft btn-sm" id="dash-vb-add">${icon('upload', 14)} Add Photo</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="goals">Full Board</button>
+        </div>
+      </div>
+      ${renderVisionBoardCanvasHtml(visionImages)}
+    </section>
   `;
 
   // Wire dashboard actions
+  container.querySelector('#dash-water-plus')?.addEventListener('click', async () => {
+    animateWaterNext = true;
+    await saveRecord('selfCareLogs', {
+      ...(selfCareToday || { id: todayISO, checklist: [] }),
+      id: todayISO,
+      waterCount: waterCount + 1,
+    });
+  });
+
+  container.querySelector('#dash-read-plus')?.addEventListener('click', async () => {
+    animateBookNext = true;
+    await saveRecord('selfCareLogs', {
+      ...(selfCareToday || { id: todayISO, checklist: [] }),
+      id: todayISO,
+      readingMinutes: readingMinutes + 10,
+    });
+  });
+
+  container.querySelector('#dash-vb-add')?.addEventListener('click', openVisionUploadModal);
+  wireDraggableVisionBoard(container, visionImages, () => renderDashboard(container));
   container.querySelector('#dash-quick-task')?.addEventListener('click', () => openTaskModal());
   container.querySelector('#dash-quick-event')?.addEventListener('click', () => openEventModal());
   container.querySelector('#dash-quick-journal')?.addEventListener('click', () => navigate('journal'));

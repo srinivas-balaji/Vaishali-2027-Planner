@@ -5,7 +5,7 @@
 import { getAll, getById, saveRecord, getSettings, updateSettings } from './storage.js';
 import { escapeHtml, getTodayISO, formatDateLong, showToast } from './utils.js';
 import { icon } from './icons.js';
-import { renderProgressRing } from './charts.js';
+import { renderWaterGlassSVG, renderOpenBookSVG } from './charts.js';
 
 const DEFAULT_CHECKLIST = [
   'Morning skincare & SPF',
@@ -15,6 +15,8 @@ const DEFAULT_CHECKLIST = [
 ];
 
 let selectedDate = null;
+let scAnimateWater = false;
+let scAnimateBook = false;
 
 export async function renderSelfCare(container) {
   const settings = await getSettings();
@@ -64,7 +66,7 @@ export async function renderSelfCare(container) {
           <span class="badge badge-sage">${log.waterCount || 0} / ${target} glasses</span>
         </div>
         <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;">
-          ${renderProgressRing(waterPct, 'Hydration', 94)}
+          ${renderWaterGlassSVG(waterPct, scAnimateWater)}
           <div style="flex:1;min-inline-size:170px;">
             <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
               <button type="button" class="btn btn-secondary btn-sm" id="sc-water-minus">-1 Glass</button>
@@ -105,7 +107,10 @@ export async function renderSelfCare(container) {
     <div class="grid-3">
       <!-- Reading Tracker -->
       <div class="card">
-        <h3 class="card-title" style="margin-bottom:12px;">${icon('bookOpen', 18)} Reading Tracker</h3>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
+          <h3 class="card-title">${icon('bookOpen', 18)} Reading Tracker</h3>
+          ${renderOpenBookSVG(log.readingMinutes || 0, scAnimateBook)}
+        </div>
         <div class="form-grid" style="gap:10px;">
           <div class="form-group">
             <label class="form-label" for="sc-book">Currently Reading</label>
@@ -146,6 +151,9 @@ export async function renderSelfCare(container) {
     </div>
   `;
 
+  scAnimateWater = false;
+  scAnimateBook = false;
+
   const persist = async (quiet = false) => {
     await saveRecord('selfCareLogs', {
       ...log,
@@ -169,6 +177,7 @@ export async function renderSelfCare(container) {
   });
 
   container.querySelector('#sc-water-plus').addEventListener('click', async () => {
+    scAnimateWater = true;
     log.waterCount = (log.waterCount || 0) + 1;
     await persist(true);
     renderSelfCare(container);
@@ -208,5 +217,8 @@ export async function renderSelfCare(container) {
     renderSelfCare(container);
   });
 
-  container.querySelector('#sc-save-btn').addEventListener('click', () => persist(false));
+  container.querySelector('#sc-save-btn').addEventListener('click', () => {
+    scAnimateBook = true;
+    persist(false).then(() => renderSelfCare(container));
+  });
 }

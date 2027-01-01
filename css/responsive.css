@@ -140,4 +140,17 @@
   .masonry-grid {
     columns: 1;
   }
+
+  .vision-board-canvas {
+    min-block-size: 360px;
+  }
+
+  .vision-pin-card {
+    inline-size: 154px;
+    padding: 8px;
+  }
+
+  .vision-pin-card img {
+    block-size: 112px;
+  }
 }

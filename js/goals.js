@@ -112,7 +112,7 @@ function openGoalModal(existing = null) {
   });
 }
 
-function openVisionUploadModal() {
+export function openVisionUploadModal() {
   const html = `
     <form id="vision-form" class="form-grid">
       <div class="form-group">
@@ -158,6 +158,116 @@ function openVisionUploadModal() {
         if (viewEl && window.location.hash.includes('goals')) renderGoals(viewEl);
       } catch (err) {
         showToast(err.message || 'Image upload failed', 'error');
+      }
+    });
+  });
+}
+
+/** Render a draggable free-form Vision Board canvas (reused in Goals & Home Dashboard). */
+export function renderVisionBoardCanvasHtml(visionImages) {
+  if (!visionImages.length) {
+    return `
+      <div class="card empty-state">
+        <img src="./assets/illustrations/peony-sprig.svg" alt="" class="empty-state-art">
+        <h3>Your Vision Board awaits</h3>
+        <p class="muted">Upload photos of places, aesthetics, and dreams you want to manifest in 2027.</p>
+      </div>
+    `;
+  }
+
+  // Compute dynamic canvas height based on item count or lowest pinned item
+  const maxY = visionImages.reduce((acc, img, idx) => {
+    const fallbackY = 18 + Math.floor(idx / 3) * 230;
+    return Math.max(acc, (typeof img.posY === 'number' ? img.posY : fallbackY) + 240);
+  }, 420);
+
+  return `
+    <div class="vision-board-canvas" id="vision-board-canvas" style="min-block-size:${maxY}px;">
+      ${visionImages.map((img, idx) => {
+        let src = '';
+        if (img.blob instanceof Blob) {
+          src = URL.createObjectURL(img.blob);
+          activeBlobUrls.push(src);
+        } else if (img.dataUrl) {
+          src = img.dataUrl;
+        }
+        const x = typeof img.posX === 'number' ? img.posX : (18 + (idx % 3) * 230);
+        const y = typeof img.posY === 'number' ? img.posY : (18 + Math.floor(idx / 3) * 230);
+        const z = img.zIndex || (idx + 1);
+        return `
+          <div class="vision-pin-card" data-vision-card="${img.id}" style="left:${x}px;top:${y}px;z-index:${z};">
+            ${src ? `<img src="${src}" alt="${escapeHtml(img.caption || 'Vision board inspiration')}">` : ''}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;">
+              <div style="min-inline-size:0;">
+                <div style="font-weight:600;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(img.caption || '2027 Inspiration')}</div>
+                <span class="badge" style="font-size:0.7rem;">${escapeHtml(img.category || 'Personal')}</span>
+              </div>
+              <button type="button" class="btn-icon btn-sm" data-del-vision="${img.id}" aria-label="Remove image">${icon('trash', 14)}</button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+export function wireDraggableVisionBoard(root, visionImages, onAfterChange) {
+  const canvas = root.querySelector('#vision-board-canvas');
+  if (canvas) {
+    let topZ = visionImages.reduce((m, i) => Math.max(m, i.zIndex || 1), visionImages.length);
+    canvas.querySelectorAll('[data-vision-card]').forEach((card) => {
+      card.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        e.preventDefault();
+        card.setPointerCapture(e.pointerId);
+        card.classList.add('is-dragging');
+        topZ += 1;
+        card.style.zIndex = String(topZ);
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origLeft = parseFloat(card.style.left) || 0;
+        const origTop = parseFloat(card.style.top) || 0;
+        const maxLeft = Math.max(0, canvas.clientWidth - card.offsetWidth - 8);
+        const maxTop = Math.max(0, canvas.clientHeight - card.offsetHeight - 8);
+
+        const onMove = (mv) => {
+          const nextLeft = Math.max(8, Math.min(maxLeft, origLeft + (mv.clientX - startX)));
+          const nextTop = Math.max(8, Math.min(maxTop, origTop + (mv.clientY - startY)));
+          card.style.left = `${Math.round(nextLeft)}px`;
+          card.style.top = `${Math.round(nextTop)}px`;
+        };
+
+        const onUp = async () => {
+          card.classList.remove('is-dragging');
+          card.removeEventListener('pointermove', onMove);
+          card.removeEventListener('pointerup', onUp);
+          card.removeEventListener('pointercancel', onUp);
+
+          const rec = visionImages.find((x) => x.id === card.dataset.visionCard);
+          if (rec) {
+            const posX = Math.round(parseFloat(card.style.left) || 0);
+            const posY = Math.round(parseFloat(card.style.top) || 0);
+            rec.posX = posX;
+            rec.posY = posY;
+            rec.zIndex = topZ;
+            await saveRecord('visionBoardImages', { ...rec, posX, posY, zIndex: topZ }, { silent: true });
+          }
+        };
+
+        card.addEventListener('pointermove', onMove);
+        card.addEventListener('pointerup', onUp);
+        card.addEventListener('pointercancel', onUp);
+      });
+    });
+  }
+
+  root.querySelectorAll('[data-del-vision]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      if (await confirmAction('Remove this image from your Vision Board?', 'Remove Image')) {
+        await deleteRecord('visionBoardImages', b.dataset.delVision);
+        showToast('Image removed');
+        if (typeof onAfterChange === 'function') onAfterChange();
       }
     });
   });
@@ -254,42 +364,15 @@ export async function renderGoals(container) {
       <div class="card card-blush" style="margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
         <div>
           <h2 style="font-size:1.35rem;">2027 Vision Board</h2>
-          <p class="muted">Upload personal inspiration photos stored securely offline in your browser.</p>
+          <p class="muted">Drag photos anywhere across your board — positions save automatically offline.</p>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" id="vb-upload-inline">${icon('upload', 15)} Add Photo</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${visionImages.length ? `<button type="button" class="btn btn-secondary btn-sm" id="vb-reset-layout">Auto-Arrange</button>` : ''}
+          <button type="button" class="btn btn-primary btn-sm" id="vb-upload-inline">${icon('upload', 15)} Add Photo</button>
+        </div>
       </div>
 
-      ${visionImages.length ? `
-        <div class="masonry-grid">
-          ${visionImages.map((img) => {
-            let src = '';
-            if (img.blob instanceof Blob) {
-              src = URL.createObjectURL(img.blob);
-              activeBlobUrls.push(src);
-            } else if (img.dataUrl) {
-              src = img.dataUrl;
-            }
-            return `
-              <div class="card masonry-item" style="padding:10px;">
-                ${src ? `<img src="${src}" alt="${escapeHtml(img.caption || 'Vision board inspiration')}" style="width:100%;border-radius:var(--radius-md);margin-bottom:8px;">` : ''}
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                  <div>
-                    <div style="font-weight:600;font-size:0.9rem;">${escapeHtml(img.caption || '2027 Inspiration')}</div>
-                    <span class="badge">${escapeHtml(img.category || 'Personal')}</span>
-                  </div>
-                  <button type="button" class="btn-icon btn-sm" data-del-vision="${img.id}" aria-label="Remove image">${icon('trash', 15)}</button>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      ` : `
-        <div class="card empty-state">
-          <img src="./assets/illustrations/peony-sprig.svg" alt="" class="empty-state-art">
-          <h3>Your Vision Board awaits</h3>
-          <p class="muted">Upload photos of places, aesthetics, and dreams you want to manifest in 2027.</p>
-        </div>
-      `}
+      ${renderVisionBoardCanvasHtml(visionImages)}
     `}
   `;
 
@@ -334,13 +417,19 @@ export async function renderGoals(container) {
     });
   });
 
-  container.querySelectorAll('[data-del-vision]').forEach((b) => {
-    b.addEventListener('click', async () => {
-      if (await confirmAction('Remove this image from your Vision Board?', 'Remove Image')) {
-        await deleteRecord('visionBoardImages', b.dataset.delVision);
-        showToast('Image removed');
-        renderGoals(container);
-      }
-    });
+  container.querySelector('#vb-reset-layout')?.addEventListener('click', async () => {
+    for (let idx = 0; idx < visionImages.length; idx++) {
+      const img = visionImages[idx];
+      await saveRecord('visionBoardImages', {
+        ...img,
+        posX: 18 + (idx % 3) * 230,
+        posY: 18 + Math.floor(idx / 3) * 230,
+        zIndex: idx + 1,
+      }, { silent: true });
+    }
+    showToast('Vision board arranged');
+    renderGoals(container);
   });
+
+  wireDraggableVisionBoard(container, visionImages, () => renderGoals(container));
 }
