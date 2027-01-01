@@ -34,6 +34,13 @@ const DEFAULT_BOOKS = [
 
 const GYM_TYPES = ['Strength', 'Legs', 'Upper body', 'Cardio', 'Yoga', 'Walk'];
 
+const SELFCARE_COLORS = [
+  '#D9B5B5', '#7F9670', '#E0A97B', '#6E9BC5', '#A589C1',
+  '#C95D6B', '#3E9C8F', '#D4A738', '#5C7AEA', '#E67A6B',
+  '#58B368', '#B565A7', '#4DB6AC', '#F08A4B', '#8D6E63',
+];
+
+let scTab = 'tracker'; // 'tracker' | 'analytics'
 let selectedDate = null;
 let scAnimateWater = false;
 let scAnimateBook = false;
@@ -104,10 +111,22 @@ export async function renderSelfCare(container) {
   const gymWeekCount = weekGymDays.filter((d) => d.went).length;
   const dayLabels = settings.weekStart === 'sunday' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-  // Forest XP from real completed tasks + habit check-ins
+  // Forest XP from real self-care completions + completed tasks + habit check-ins
+  const selfCareActions = allLogs.reduce((sum, l) => {
+    let dayPts = 0;
+    dayPts += (l.checklist || []).filter((c) => c.done).length;
+    if ((l.waterCount || 0) >= target) dayPts += 1;
+    dayPts += (l.supps || []).length;
+    if ((l.meditateMin || 0) > 0) dayPts += 1;
+    if ((l.readingPages || 0) > 0 || (l.readingMinutes || 0) > 0) dayPts += 1;
+    if (l.gym) dayPts += 1;
+    if ((l.steps || 0) >= 5000) dayPts += 1;
+    if ((l.gratitude || []).some((g) => g && g.trim())) dayPts += 1;
+    return sum + dayPts;
+  }, 0);
   const completedTasks = tasks.filter((t) => t.completed).length;
   const completedHabits = habitLogs.filter((l) => l.completed).length;
-  const xp = (completedTasks + completedHabits) * 12;
+  const xp = (selfCareActions + completedTasks + completedHabits) * 12;
   const level = Math.floor(xp / 160) + 1;
   const curXp = xp % 160;
 
@@ -121,6 +140,173 @@ export async function renderSelfCare(container) {
   const grat = log.gratitude || ['', '', ''];
   const gratFilled = grat.filter((x) => x && x.trim()).length;
 
+  const renderForestTreeSVG = (lvl) => {
+    const canopyScale = Math.min(1.35, 0.8 + lvl * 0.14);
+    return `
+      <svg viewBox="0 0 200 120" width="185" height="110" aria-label="Forest XP Tree Level ${lvl}">
+        <ellipse cx="100" cy="108" rx="${Math.min(76, 48 + lvl * 6)}" ry="8" fill="var(--sage)" opacity="0.35"/>
+        <rect x="94" y="${lvl >= 2 ? 54 : 68}" width="12" height="${lvl >= 2 ? 52 : 38}" rx="4" fill="var(--warm-brown)"/>
+        ${lvl >= 2 ? '<path d="M100 76 L80 58 M100 70 L120 54" stroke="var(--warm-brown)" stroke-width="4.5" stroke-linecap="round"/>' : ''}
+        <g transform="translate(100, 48) scale(${canopyScale}) translate(-100, -48)">
+          <circle cx="100" cy="42" r="22" fill="var(--sage-deep)" opacity="0.9"/>
+          ${lvl >= 2 ? '<circle cx="76" cy="54" r="16" fill="var(--sage)" opacity="0.9"/><circle cx="124" cy="52" r="17" fill="var(--sage-deep)" opacity="0.85"/>' : ''}
+          ${lvl >= 3 ? '<circle cx="88" cy="34" r="9" fill="var(--dusty-rose)" opacity="0.92"/><circle cx="114" cy="38" r="8" fill="var(--peach)" opacity="0.95"/>' : ''}
+          ${lvl >= 4 ? '<circle cx="100" cy="24" r="6" fill="#FFD54F" opacity="0.9"/><circle cx="68" cy="44" r="5" fill="#C9BDD4" opacity="0.9"/>' : ''}
+        </g>
+      </svg>
+    `;
+  };
+
+  const renderAnalyticsTab = () => {
+    const dayScore = (iso) => {
+      const l = iso === selectedDate ? log : logByDate.get(iso);
+      if (!l) return 0;
+      let pts = 0;
+      if ((l.waterCount || 0) >= target) pts++;
+      if ((l.supps || []).length > 0) pts++;
+      if ((l.meditateMin || 0) > 0) pts++;
+      if ((l.readingPages || 0) > 0 || (l.readingMinutes || 0) > 0) pts++;
+      if (l.gym) pts++;
+      if ((l.steps || 0) >= 3000) pts++;
+      if ((l.gratitude || []).some((g) => g && g.trim())) pts++;
+      if ((l.checklist || []).some((c) => c.done)) pts++;
+      return Math.round((pts / 8) * 100);
+    };
+
+    let workouts30 = 0, steps30 = 0, med30 = 0, read30 = 0, waterDays30 = 0, suppDays30 = 0, gratDays30 = 0;
+    for (let i = 0; i < 30; i++) {
+      const k = addDaysISO(todayISO, -i);
+      const l = k === selectedDate ? log : logByDate.get(k);
+      if (!l) continue;
+      if (l.gym) workouts30++;
+      steps30 += l.steps || 0;
+      med30 += l.meditateMin || 0;
+      read30 += l.readingPages || 0;
+      if ((l.waterCount || 0) >= target) waterDays30++;
+      if ((l.supps || []).length > 0) suppDays30++;
+      if ((l.gratitude || []).some((g) => g && g.trim())) gratDays30++;
+    }
+
+    let barsHtml = '';
+    for (let i = 20; i >= 0; i--) {
+      const k = addDaysISO(todayISO, -i);
+      const pct = dayScore(k);
+      barsHtml += `
+        <div class="bar-col" title="${k}: ${pct}%">
+          <div class="bar-fill ${pct >= 75 ? 'met' : ''}" style="height:${Math.max(4, pct)}%;"></div>
+          <span class="bar-lbl">${k.slice(8, 10)}</span>
+        </div>
+      `;
+    }
+
+    const startHeat = addDaysISO(todayISO, -(15 * 7 - 1));
+    let heatHtml = '';
+    for (let w = 0; w < 15; w++) {
+      heatHtml += '<div class="heatmap-col">';
+      for (let d = 0; d < 7; d++) {
+        const k = addDaysISO(startHeat, w * 7 + d);
+        const pct = dayScore(k);
+        const cls = pct >= 75 ? 'heat-3' : pct >= 40 ? 'heat-2' : pct > 0 ? 'heat-1' : '';
+        heatHtml += `<div class="heat-cell ${cls}" title="${k}: ${pct}%"></div>`;
+      }
+      heatHtml += '</div>';
+    }
+
+    const routines = [
+      { label: 'Hydration Goal Met', val: waterDays30, color: SELFCARE_COLORS[3] },
+      { label: 'Workouts Completed', val: workouts30, color: SELFCARE_COLORS[5] },
+      { label: 'Supplements Taken', val: suppDays30, color: SELFCARE_COLORS[1] },
+      { label: 'Gratitude Logged', val: gratDays30, color: SELFCARE_COLORS[2] },
+    ];
+
+    const workoutLogs = [...allLogs]
+      .filter((l) => l.gym || (l.steps || 0) > 0 || (l.gymMin || 0) > 0)
+      .sort((a, b) => (b.id || '').localeCompare(a.id || ''))
+      .slice(0, 14);
+
+    return `
+      <div class="grid-3" style="margin-bottom:20px;">
+        <div class="card card-blush">
+          <div class="muted">Workouts (30d)</div>
+          <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${workouts30} <span class="muted" style="font-size:0.85rem;">sessions</span></div>
+        </div>
+        <div class="card">
+          <div class="muted">Total Steps (30d)</div>
+          <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${steps30.toLocaleString()}</div>
+        </div>
+        <div class="card card-peach">
+          <div class="muted">Meditate / Read (30d)</div>
+          <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${med30}m / ${read30}p</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">21-Day Self-Care Activity</h2>
+            <p class="muted">Daily wellness score across all self-care routines</p>
+          </div>
+          <span class="badge badge-sage">Forest Level ${level} (${xp} XP)</span>
+        </div>
+        <div class="bar-chart">
+          <div class="bar-goal-line" style="bottom:${24 + 0.75 * 128}px;"></div>
+          ${barsHtml}
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:12px;">15-Week Self-Care Heatmap</h3>
+          <div class="heatmap-grid">${heatHtml}</div>
+        </div>
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:12px;">30-Day Routine Breakdown</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${routines.map((r) => `
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:4px;">
+                  <span>${r.label}</span>
+                  <strong>${r.val} / 30d</strong>
+                </div>
+                <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${Math.round((r.val / 30) * 100)}%;background:${r.color};"></div></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Daily Workout &amp; Steps Log</h2>
+        </div>
+        ${workoutLogs.length ? `
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;">
+              <thead>
+                <tr style="border-bottom:1px solid var(--border-subtle);font-size:0.8rem;color:var(--text-muted);">
+                  <th style="text-align:left;padding:8px;">Date</th>
+                  <th style="text-align:left;padding:8px;">Workout</th>
+                  <th style="text-align:right;padding:8px;">Duration</th>
+                  <th style="text-align:right;padding:8px;">Steps</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${workoutLogs.map((w) => `
+                  <tr style="border-bottom:1px solid var(--border-subtle);font-size:0.88rem;">
+                    <td style="padding:8px;">${escapeHtml(w.id)}</td>
+                    <td style="padding:8px;">${w.gym ? `<span class="badge badge-sage">✓ ${escapeHtml(w.gymType || 'Workout')}</span>` : '<span class="muted">—</span>'}</td>
+                    <td style="padding:8px;text-align:right;">${w.gymMin ? `${w.gymMin} min` : '—'}</td>
+                    <td style="padding:8px;text-align:right;"><strong>${(w.steps || 0).toLocaleString()}</strong></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : '<p class="muted">Log your daily workouts and steps to build your history here.</p>'}
+      </div>
+    `;
+  };
+
   container.innerHTML = `
     <div class="page-header">
       <div>
@@ -128,9 +314,15 @@ export async function renderSelfCare(container) {
         <p class="page-header-subtitle">Nourish your mind, body &amp; spirit • ${formatDateLong(selectedDate)}</p>
       </div>
       <div class="page-actions">
+        <div class="pill-tabs">
+          <button type="button" class="pill-tab ${scTab === 'tracker' ? 'active' : ''}" data-sc-tab="tracker">Daily Self-Care</button>
+          <button type="button" class="pill-tab ${scTab === 'analytics' ? 'active' : ''}" data-sc-tab="analytics">Analytics</button>
+        </div>
         <input type="date" class="form-control" id="sc-date" value="${selectedDate}" style="max-width:170px;">
       </div>
     </div>
+
+    ${scTab === 'analytics' ? renderAnalyticsTab() : `
 
     <!-- Row 1: Drink Water, Supplements & Superfoods, Meditate & Breathe -->
     <div class="grid-3" style="margin-bottom:20px;">
@@ -294,24 +486,24 @@ export async function renderSelfCare(container) {
         </form>
       </div>
 
-      <!-- Gym & Steps -->
+      <!-- Workout & Steps -->
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Gym &amp; Steps</h2>
+            <h2 class="card-title">Workout &amp; Steps</h2>
             <div class="muted" style="font-size:0.78rem;">${gymWeekCount} sessions this week</div>
           </div>
           <button type="button" class="btn ${log.gym ? 'btn-primary' : 'btn-secondary'} btn-sm" id="sc-gym-toggle">
-            ${log.gym ? 'Went Today ✓' : 'Mark Gym Done'}
+            ${log.gym ? 'Worked Out ✓' : 'Mark Workout Done'}
           </button>
         </div>
 
         <div class="gym-days">
           ${weekGymDays.map((d, i) => `
-            <div class="gym-day-box">
+            <button type="button" class="gym-day-box" data-jump-date="${d.iso}" title="View ${d.iso}">
               <div class="gym-square ${d.went ? 'active' : ''}">${d.went ? '🔥' : ''}</div>
               <span>${dayLabels[i]}</span>
-            </div>
+            </button>
           `).join('')}
         </div>
 
@@ -328,9 +520,9 @@ export async function renderSelfCare(container) {
             <span class="muted" style="font-size:0.84rem;">min workout</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <button type="button" class="btn btn-secondary btn-sm" id="sc-steps-m">-</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="sc-steps-m">-500</button>
             <span style="font-size:0.9rem;"><strong>${(log.steps || 0).toLocaleString()}</strong> <span class="muted">steps</span></span>
-            <button type="button" class="btn btn-primary btn-sm" id="sc-steps-p">+1k</button>
+            <button type="button" class="btn btn-primary btn-sm" id="sc-steps-p">+500</button>
           </div>
         </div>
       </div>
@@ -369,16 +561,7 @@ export async function renderSelfCare(container) {
           <span class="badge">${xp} XP</span>
         </div>
         <div style="display:grid;place-items:center;padding:6px 0;">
-          <svg viewBox="0 0 200 120" width="180" height="108" aria-label="Forest XP Tree">
-            <ellipse cx="100" cy="108" rx="60" ry="8" fill="var(--sage)" opacity="0.35"/>
-            <rect x="94" y="58" width="12" height="48" rx="4" fill="var(--warm-brown)"/>
-            <path d="M100 76 L80 58 M100 70 L120 54" stroke="var(--warm-brown)" stroke-width="4.5" stroke-linecap="round"/>
-            <circle cx="100" cy="42" r="22" fill="var(--sage-deep)" opacity="0.9"/>
-            <circle cx="76" cy="54" r="16" fill="var(--sage)" opacity="0.9"/>
-            <circle cx="124" cy="52" r="17" fill="var(--sage-deep)" opacity="0.85"/>
-            <circle cx="88" cy="34" r="10" fill="var(--dusty-rose)" opacity="0.9"/>
-            <circle cx="114" cy="38" r="9" fill="var(--peach)" opacity="0.95"/>
-          </svg>
+          ${renderForestTreeSVG(level)}
         </div>
         <div>
           <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${Math.round((curXp / 160) * 100)}%;"></div></div>
@@ -392,15 +575,18 @@ export async function renderSelfCare(container) {
           <h2 class="card-title">${icon('heart', 18)} Daily Checklist</h2>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
-          ${(log.checklist || []).map((item, idx) => `
+          ${(log.checklist || []).map((item, idx) => {
+            const dotColor = item.color || SELFCARE_COLORS[idx % SELFCARE_COLORS.length];
+            return `
             <div class="item-row ${item.done ? 'is-done' : ''}" style="padding:6px 10px;align-items:center;">
-              <button type="button" class="check-circle ${item.done ? 'checked' : ''}" data-sc-toggle="${idx}" aria-label="Toggle ${escapeHtml(item.label)}" style="inline-size:20px;block-size:20px;min-inline-size:20px;">
+              <button type="button" class="check-circle ${item.done ? 'checked' : ''}" data-sc-toggle="${idx}" aria-label="Toggle ${escapeHtml(item.label)}" style="inline-size:20px;block-size:20px;min-inline-size:20px;border-color:${dotColor};${item.done ? `background:${dotColor};` : ''}">
                 ${item.done ? icon('check', 12) : ''}
               </button>
               <span class="item-title" style="flex:1;font-size:0.86rem;">${escapeHtml(item.label)}</span>
               <button type="button" class="btn-icon btn-sm" data-sc-del="${idx}" aria-label="Remove">${icon('x', 13)}</button>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
         <form id="sc-add-item-form" style="display:flex;gap:6px;margin-bottom:12px;">
           <input type="text" class="form-control" id="sc-new-item" placeholder="Add ritual..." style="min-block-size:36px;font-size:0.84rem;">
@@ -414,6 +600,7 @@ export async function renderSelfCare(container) {
         <p class="muted" style="font-size:0.72rem;margin-top:8px;">For personal reflection only, not medical advice.</p>
       </div>
     </div>
+    `}
   `;
 
   scAnimateWater = false;
@@ -428,6 +615,10 @@ export async function renderSelfCare(container) {
     });
     if (!quiet) showToast('Self-care log saved');
   };
+
+  container.querySelectorAll('[data-sc-tab]').forEach((b) => {
+    b.addEventListener('click', () => { scTab = b.dataset.scTab; renderSelfCare(container); });
+  });
 
   container.querySelector('#sc-date')?.addEventListener('change', (e) => {
     if (e.target.value) { selectedDate = e.target.value; renderSelfCare(container); }
@@ -483,7 +674,8 @@ export async function renderSelfCare(container) {
     e.preventDefault();
     const name = container.querySelector('#sc-new-supp').value.trim();
     if (!name) return;
-    const nextSupps = [...supplements, { id: uid('sup'), name, freq: 'daily', c1: '#D9B5B5', c2: '#FFF9F2' }];
+    const c1 = SELFCARE_COLORS[supplements.length % SELFCARE_COLORS.length];
+    const nextSupps = [...supplements, { id: uid('sup'), name, freq: 'daily', c1, c2: '#FFF9F2' }];
     await updateSettings({ supplements: nextSupps });
     showToast(`Added ${name}`);
     renderSelfCare(container);
@@ -668,7 +860,10 @@ export async function renderSelfCare(container) {
     renderSelfCare(container);
   });
 
-  // Gym & Steps
+  // Workout & Steps
+  container.querySelectorAll('[data-jump-date]').forEach((b) => {
+    b.addEventListener('click', () => { selectedDate = b.dataset.jumpDate; renderSelfCare(container); });
+  });
   container.querySelector('#sc-gym-toggle')?.addEventListener('click', async () => {
     log.gym = !log.gym;
     await persist(true);
@@ -683,12 +878,12 @@ export async function renderSelfCare(container) {
   });
   container.querySelector('#sc-gym-min')?.addEventListener('change', () => persist(true));
   container.querySelector('#sc-steps-m')?.addEventListener('click', async () => {
-    log.steps = Math.max(0, (log.steps || 0) - 1000);
+    log.steps = Math.max(0, (log.steps || 0) - 500);
     await persist(true);
     renderSelfCare(container);
   });
   container.querySelector('#sc-steps-p')?.addEventListener('click', async () => {
-    log.steps = (log.steps || 0) + 1000;
+    log.steps = (log.steps || 0) + 500;
     await persist(true);
     renderSelfCare(container);
   });

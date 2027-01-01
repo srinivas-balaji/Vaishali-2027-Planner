@@ -10,7 +10,28 @@ import {
 import { icon } from './icons.js';
 import { renderProgressRing, renderBarChart } from './charts.js';
 
-const HABIT_COLORS = ['#D9B5B5', '#B8C7AC', '#F6D5C6', '#94B2C7', '#E0A97B', '#C99696'];
+const HABIT_COLORS = [
+  '#D9B5B5', // Dusty Rose
+  '#7F9670', // Sage Green
+  '#E0A97B', // Warm Amber
+  '#6E9BC5', // Sky Blue
+  '#A589C1', // Soft Lavender
+  '#C95D6B', // Berry Crimson
+  '#3E9C8F', // Deep Teal
+  '#D4A738', // Honey Gold
+  '#5C7AEA', // Periwinkle
+  '#E67A6B', // Coral Peach
+  '#58B368', // Emerald Mint
+  '#B565A7', // Orchid Plum
+  '#4DB6AC', // Seafoam
+  '#F08A4B', // Tangerine
+  '#8D6E63', // Warm Cocoa
+];
+const HABIT_COLOR_NAMES = [
+  'Dusty Rose', 'Sage Green', 'Warm Amber', 'Sky Blue', 'Soft Lavender',
+  'Berry Crimson', 'Deep Teal', 'Honey Gold', 'Periwinkle', 'Coral Peach',
+  'Emerald Mint', 'Orchid Plum', 'Seafoam', 'Tangerine', 'Warm Cocoa',
+];
 const HABIT_ICONS = ['🌸', '💧', '📖', '🧘‍♀️', '🌿', '✍️', '🚶‍♀️', '🍵', '✨', '💤'];
 
 let habitState = {
@@ -84,7 +105,7 @@ function openHabitModal(existing = null) {
         <div class="form-group">
           <label class="form-label" for="h-color">Color</label>
           <select class="form-control" id="h-color">
-            ${HABIT_COLORS.map((c, idx) => `<option value="${c}" ${existing?.color === c ? 'selected' : ''}>Palette ${idx + 1} (${c})</option>`).join('')}
+            ${HABIT_COLORS.map((c, idx) => `<option value="${c}" ${existing?.color === c ? 'selected' : ''}>${HABIT_COLOR_NAMES[idx] || `Color ${idx + 1}`} (${c})</option>`).join('')}
           </select>
         </div>
       </div>
