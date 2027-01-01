@@ -768,3 +768,244 @@ dialog::backdrop {
   border-radius: var(--radius-sm);
   pointer-events: none;
 }
+
+/* ==========================================================================
+   Daily-Habit-Tracker Features (Theme-Aware across all 4 Personalities)
+   ========================================================================== */
+
+/* Breathe Orb */
+.breathe-orb {
+  inline-size: 112px;
+  block-size: 112px;
+  margin: 12px auto 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--blush), var(--peach));
+  border: 2px solid var(--border-medium);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+  transition: transform 3.8s ease-in-out, box-shadow 1.2s ease, background 0.4s ease;
+}
+
+.breathe-orb.inhale {
+  transform: scale(1.22);
+  box-shadow: 0 0 28px var(--border-focus);
+}
+
+.breathe-orb.hold {
+  transform: scale(1.22);
+}
+
+.breathe-orb.exhale {
+  transform: scale(0.94);
+  transition-duration: 5.8s;
+}
+
+/* Supplements Grid */
+.supp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.supp-card {
+  position: relative;
+  padding: 12px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.supp-card.taken {
+  border-color: var(--sage-deep);
+  background-color: var(--status-success-bg);
+}
+
+.capsule-icon {
+  inline-size: 28px;
+  block-size: 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-medium);
+}
+
+/* Library Shelf */
+.books-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.book-card {
+  padding: 10px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.book-card.selected {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-xs);
+}
+
+.book-cover {
+  block-size: 68px;
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Gym 7-Day Squares */
+.gym-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.gym-day-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.gym-square {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border-medium);
+  background-color: var(--bg-elevated);
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+}
+
+.gym-square.active {
+  background-color: var(--peach-soft);
+  border-color: var(--dusty-rose-deep);
+}
+
+/* 15-Week Consistency Heatmap */
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 4px;
+  overflow-x: auto;
+}
+
+.heatmap-col {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.heat-cell {
+  aspect-ratio: 1;
+  min-inline-size: 11px;
+  border-radius: 3px;
+  background-color: var(--bg-accent-soft);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+
+.heat-cell.heat-1 { background-color: var(--blush); }
+.heat-cell.heat-2 { background-color: var(--chart-1); }
+.heat-cell.heat-3 { background-color: var(--chart-ring-fill); }
+
+/* Analytics Bar Chart & Streak Medals */
+.bar-chart {
+  position: relative;
+  block-size: 170px;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  padding: 18px 4px 24px;
+  border-block-end: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+
+.bar-goal-line {
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: 1.5px dashed var(--dusty-rose-deep);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.bar-col {
+  flex: 1;
+  min-inline-size: 16px;
+  block-size: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  position: relative;
+}
+
+.bar-fill {
+  inline-size: 100%;
+  max-inline-size: 18px;
+  border-radius: 6px 6px 2px 2px;
+  background-color: var(--blush);
+  border: 1px solid var(--dusty-rose-deep);
+  transition: height 0.35s ease;
+}
+
+.bar-fill.met {
+  background-color: var(--chart-ring-fill);
+  border-color: var(--chart-ring-fill);
+}
+
+.bar-lbl {
+  position: absolute;
+  inset-block-end: -20px;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+.medal-track {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 8px 0 4px;
+}
+
+.medal-dot {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background-color: var(--bg-accent-soft);
+}
+
+.medal-dot.reached {
+  background-color: var(--peach-soft);
+  color: var(--text-primary);
+  font-weight: 700;
+  border: 1px solid var(--border-medium);
+}

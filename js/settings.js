@@ -5,7 +5,7 @@
 import { getSettings, updateSettings, clearAllStores, ensureInitialSetup } from './storage.js';
 import { escapeHtml, confirmAction, showToast } from './utils.js';
 import { icon } from './icons.js';
-import { exportAllDataAsJSON, importBackupFromFile, exportFinanceCSV } from './backup.js';
+import { exportAllDataAsJSON, importBackupFromFile, exportFinanceCSV, copyShareableStateLink } from './backup.js';
 import { sendTestAlert } from './notifications.js';
 
 export const THEMES = [
@@ -220,6 +220,7 @@ export async function renderSettings(container) {
         <div style="display:flex;flex-direction:column;gap:10px;">
           <button type="button" class="btn btn-primary" id="set-export-json">${icon('download', 16)} Export Full Backup (JSON)</button>
           <button type="button" class="btn btn-secondary" id="set-export-csv">${icon('download', 16)} Export Finance Transactions (CSV)</button>
+          <button type="button" class="btn btn-soft" id="set-share-link-btn">${icon('sparkles', 16)} Copy Shareable State Link</button>
 
           <label class="btn btn-soft" style="cursor:pointer;">
             ${icon('upload', 16)} Import Backup (JSON)
@@ -280,6 +281,7 @@ export async function renderSettings(container) {
 
   container.querySelector('#set-export-json').addEventListener('click', exportAllDataAsJSON);
   container.querySelector('#set-export-csv').addEventListener('click', exportFinanceCSV);
+  container.querySelector('#set-share-link-btn').addEventListener('click', copyShareableStateLink);
 
   container.querySelector('#set-import-file').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];

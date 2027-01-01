@@ -137,3 +137,68 @@ export async function exportFinanceCSV() {
   URL.revokeObjectURL(url);
   showToast('Finance CSV exported');
 }
+
+export async function copyShareableStateLink() {
+  try {
+    const stores = {};
+    for (const name of STORE_NAMES) {
+      if (name === 'visionBoardImages') continue; // binary blobs are too large for URL hashes
+      stores[name] = await getAll(name);
+    }
+    const payload = {
+      app: '2027 Planner',
+      schemaVersion: BACKUP_SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      stores,
+    };
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    const base = window.location.href.split('#')[0];
+    const url = `${base}#state=${encoded}`;
+
+    if (url.length > 32000) {
+      showToast('History is large — use Export Full Backup (JSON) for full transfer.');
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+      showToast('Shareable state link copied!');
+    } else {
+      window.prompt('Copy this shareable state link:', url);
+    }
+  } catch (err) {
+    console.error('Share link error:', err);
+    showToast('Could not generate share link. Use Export JSON instead.', 'error');
+  }
+}
+
+export async function checkAndImportUrlState() {
+  if (!window.location.hash || !window.location.hash.startsWith('#state=')) return false;
+  try {
+    const raw = decodeURIComponent(escape(atob(window.location.hash.slice(7))));
+    const parsed = JSON.parse(raw);
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+
+    if (!parsed || typeof parsed.schemaVersion !== 'number' || !parsed.stores) {
+      return false;
+    }
+
+    const ok = await confirmAction(
+      'A shared planner state link was opened. Restore this shared data onto this device? Existing data will be replaced.',
+      'Share & Sync Across Devices',
+      'Restore Shared State'
+    );
+    if (!ok) return false;
+
+    await clearAllStores();
+    for (const storeName of STORE_NAMES) {
+      const list = parsed.stores[storeName];
+      if (!Array.isArray(list) || !list.length) continue;
+      await putBulk(storeName, list);
+    }
+    showToast('Shared planner state synced!');
+    return true;
+  } catch {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    return false;
+  }
+}

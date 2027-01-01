@@ -14,8 +14,10 @@ const HABIT_COLORS = ['#D9B5B5', '#B8C7AC', '#F6D5C6', '#94B2C7', '#E0A97B', '#C
 const HABIT_ICONS = ['🌸', '💧', '📖', '🧘‍♀️', '🌿', '✍️', '🚶‍♀️', '🍵', '✨', '💤'];
 
 let habitState = {
+  tab: 'tracker', // 'tracker' | 'weekly' | 'analytics'
   month: new Date().getFullYear() === 2027 ? new Date().getMonth() : 0,
   year: 2027,
+  analyticsMetric: 'Completion %',
 };
 
 function isScheduledForDate(habit, iso) {
@@ -189,11 +191,16 @@ export async function renderHabits(container) {
         <p class="page-header-subtitle">Build gentle, lasting rituals one day at a time</p>
       </div>
       <div class="page-actions">
-        <button type="button" class="btn btn-primary" id="add-habit-btn">${icon('plus', 16)} New Habit</button>
+        <div class="pill-tabs">
+          <button type="button" class="pill-tab ${habitState.tab === 'tracker' ? 'active' : ''}" data-hab-tab="tracker">Tracker</button>
+          <button type="button" class="pill-tab ${habitState.tab === 'weekly' ? 'active' : ''}" data-hab-tab="weekly">Weekly &amp; Heatmap</button>
+          <button type="button" class="pill-tab ${habitState.tab === 'analytics' ? 'active' : ''}" data-hab-tab="analytics">Analytics</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="add-habit-btn">${icon('plus', 16)} New Habit</button>
       </div>
     </div>
 
-    ${habits.length ? `
+    ${habits.length ? (habitState.tab === 'tracker' ? `
       <div class="grid-2" style="margin-bottom:20px;">
         <div class="card card-blush" style="display:flex;align-items:center;gap:22px;">
           ${renderProgressRing(todayPct, `${todayDoneCount}/${habits.length} today`, 98)}
@@ -305,7 +312,206 @@ export async function renderHabits(container) {
           </table>
         </div>
       </div>
-    ` : `
+    ` : habitState.tab === 'weekly' ? (() => {
+      // Weekly Overview & 15-Week Consistency Heatmap
+      let weekPoss = 0, weekDone = 0;
+      const rowsHtml = habits.map((h) => {
+        const set = logsByHabit.get(h.id) || new Set();
+        let rSched = 0, rDone = 0;
+        const cells = weekDates.map((d) => {
+          const sched = isScheduledForDate(h, d);
+          const done = sched && set.has(d);
+          if (sched) { rSched++; weekPoss++; }
+          if (done) { rDone++; weekDone++; }
+          return `<td style="text-align:center;padding:6px;">
+            ${sched ? `<button type="button" data-toggle-habit="${h.id}" data-date="${d}"
+              style="width:28px;height:28px;border-radius:50%;border:1.5px solid ${done ? 'var(--sage-deep)' : 'var(--border-medium)'};
+              background:${done ? 'var(--sage-deep)' : 'transparent'};color:#fff;display:inline-grid;place-items:center;">
+              ${done ? icon('check', 13) : ''}</button>` : '<span class="muted">—</span>'}
+          </td>`;
+        }).join('');
+        const pct = rSched ? Math.round((rDone / rSched) * 100) : 0;
+        return `<tr style="border-bottom:1px solid var(--border-subtle);">
+          <td style="padding:8px;font-weight:600;">${escapeHtml(h.icon || '🌸')} ${escapeHtml(h.name)}</td>
+          ${cells}
+          <td style="text-align:right;padding:8px;" class="muted">${pct}%</td>
+        </tr>`;
+      }).join('');
+      const wRate = weekPoss ? Math.round((weekDone / weekPoss) * 100) : 0;
+
+      // 15-Week Heatmap
+      const startHeat = addDaysISO(todayISO, -(15 * 7 - 1));
+      let heatHtml = '';
+      for (let w = 0; w < 15; w++) {
+        heatHtml += '<div class="heatmap-col">';
+        for (let d = 0; d < 7; d++) {
+          const k = addDaysISO(startHeat, w * 7 + d);
+          const sched = habits.filter((h) => isScheduledForDate(h, k));
+          const done = sched.filter((h) => logsByHabit.get(h.id)?.has(k)).length;
+          const pct = sched.length ? Math.round((done / sched.length) * 100) : 0;
+          const cls = pct >= 85 ? 'heat-3' : pct >= 45 ? 'heat-2' : pct > 0 ? 'heat-1' : '';
+          heatHtml += `<div class="heat-cell ${cls}" title="${k}: ${pct}% completed"></div>`;
+        }
+        heatHtml += '</div>';
+      }
+
+      return `
+        <div class="card" style="margin-bottom:20px;overflow-x:auto;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Weekly Overview &amp; Consistency</h2>
+              <p class="muted">Current 7-day habit breakdown</p>
+            </div>
+            <span class="badge badge-sage">${wRate}% weekly rate</span>
+          </div>
+          <table style="width:100%;border-collapse:collapse;min-width:520px;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border-subtle);font-size:0.8rem;color:var(--text-muted);">
+                <th style="text-align:left;padding:8px;">Habit</th>
+                ${weekDates.map((d) => `<th style="padding:8px;text-align:center;">${d.slice(8, 10)}</th>`).join('')}
+                <th style="text-align:right;padding:8px;">Rate</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Consistency Heatmap</h2>
+              <p class="muted">Last 15 weeks of daily habit completion</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:0.75rem;" class="muted">
+              <span>0%</span>
+              <span class="heat-cell" style="width:12px;height:12px;"></span>
+              <span class="heat-cell heat-1" style="width:12px;height:12px;"></span>
+              <span class="heat-cell heat-2" style="width:12px;height:12px;"></span>
+              <span class="heat-cell heat-3" style="width:12px;height:12px;"></span>
+              <span>100%</span>
+            </div>
+          </div>
+          <div class="heatmap-grid">${heatHtml}</div>
+        </div>
+      `;
+    })() : (() => {
+      // Analytics & Streak Medals
+      const dayPct = (iso) => {
+        const sched = habits.filter((h) => isScheduledForDate(h, iso));
+        if (!sched.length) return 0;
+        const done = sched.filter((h) => logsByHabit.get(h.id)?.has(iso)).length;
+        return Math.round((done / sched.length) * 100);
+      };
+      const avgDays = (n) => {
+        let sum = 0;
+        for (let i = 0; i < n; i++) sum += dayPct(addDaysISO(todayISO, -i));
+        return Math.round(sum / n);
+      };
+      const weeklyRate = avgDays(7);
+      const monthlyRate = avgDays(30);
+      const totalDone = habitLogs.filter((l) => l.completed).length;
+
+      let barsHtml = '';
+      for (let i = 20; i >= 0; i--) {
+        const k = addDaysISO(todayISO, -i);
+        const pct = dayPct(k);
+        barsHtml += `
+          <div class="bar-col" title="${k}: ${pct}%">
+            <div class="bar-fill ${pct >= 80 ? 'met' : ''}" style="height:${Math.max(4, pct)}%;"></div>
+            <span class="bar-lbl">${k.slice(8, 10)}</span>
+          </div>
+        `;
+      }
+
+      const habitStats = habits.map((h) => {
+        let sched = 0, done = 0;
+        for (let i = 0; i < 30; i++) {
+          const k = addDaysISO(todayISO, -i);
+          if (isScheduledForDate(h, k)) {
+            sched++;
+            if (logsByHabit.get(h.id)?.has(k)) done++;
+          }
+        }
+        return { h, rate: sched ? Math.round((done / sched) * 100) : 0 };
+      }).sort((a, b) => b.rate - a.rate);
+
+      const renderPerfList = (items) => items.map((x) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <span style="font-size:0.88rem;">${escapeHtml(x.h.icon || '🌸')} ${escapeHtml(x.h.name)}</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="progress-bar-track" style="width:90px;"><div class="progress-bar-fill" style="width:${x.rate}%;"></div></div>
+            <span class="muted" style="font-size:0.78rem;width:36px;text-align:right;">${x.rate}%</span>
+          </div>
+        </div>
+      `).join('');
+
+      const milestones = [3, 7, 14, 30, 60, 90];
+      return `
+        <div class="grid-3" style="margin-bottom:20px;">
+          <div class="card card-blush">
+            <div class="muted">Daily Rate</div>
+            <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${todayPct}%</div>
+          </div>
+          <div class="card">
+            <div class="muted">Weekly / Monthly Avg</div>
+            <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${weeklyRate}% / ${monthlyRate}%</div>
+          </div>
+          <div class="card card-peach">
+            <div class="muted">Total Check-ins</div>
+            <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${totalDone}</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">21-Day Habit Performance</h2>
+              <p class="muted">Dashed line marks 80% consistency target</p>
+            </div>
+          </div>
+          <div class="bar-chart">
+            <div class="bar-goal-line" style="bottom:${24 + 0.8 * 128}px;"></div>
+            ${barsHtml}
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:20px;">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:12px;">Best Performing (30d)</h3>
+            <div style="display:flex;flex-direction:column;gap:10px;">${renderPerfList(habitStats.slice(0, 4))}</div>
+          </div>
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:12px;">Needs Attention (30d)</h3>
+            <div style="display:flex;flex-direction:column;gap:10px;">${renderPerfList([...habitStats].reverse().slice(0, 4))}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Streaks &amp; Milestones</h2>
+              <p class="muted">3 · 7 · 14 · 30 · 60 · 90 day medals</p>
+            </div>
+          </div>
+          <div class="grid-auto">
+            ${habits.map((h) => {
+              const set = logsByHabit.get(h.id) || new Set();
+              const st = computeStreaks(h, set, todayISO);
+              return `
+                <div class="card card-elevated" style="padding:14px;">
+                  <div class="muted" style="font-size:0.84rem;">${escapeHtml(h.icon || '🌸')} ${escapeHtml(h.name)}</div>
+                  <div style="font-family:var(--font-serif);font-size:1.5rem;font-weight:700;margin:4px 0;">${st.current} <span class="muted" style="font-size:0.8rem;font-family:var(--font-sans);">days</span></div>
+                  <div class="medal-track">
+                    ${milestones.map((m) => `<span class="medal-dot ${st.best >= m ? 'reached' : ''}">${m}</span>`).join('')}
+                  </div>
+                  <div class="muted" style="font-size:0.76rem;">Best streak: ${st.best}d</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    })()) : `
       <div class="card empty-state">
         <img src="./assets/illustrations/empty-bloom.svg" alt="" class="empty-state-art">
         <h2>Start your first 2027 habit</h2>
@@ -314,6 +520,10 @@ export async function renderHabits(container) {
       </div>
     `}
   `;
+
+  container.querySelectorAll('[data-hab-tab]').forEach((b) => {
+    b.addEventListener('click', () => { habitState.tab = b.dataset.habTab; renderHabits(container); });
+  });
 
   container.querySelector('#add-habit-btn')?.addEventListener('click', () => openHabitModal());
   container.querySelector('#empty-add-habit')?.addEventListener('click', () => openHabitModal());

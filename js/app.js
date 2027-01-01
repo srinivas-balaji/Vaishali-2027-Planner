@@ -18,6 +18,7 @@ import { renderWishlist, renderNotes } from './collections.js';
 import { renderSelfCare } from './selfcare.js';
 import { renderSettings, applyTheme, THEMES, normalizeThemeId } from './settings.js';
 import { startNotificationScheduler } from './notifications.js';
+import { checkAndImportUrlState } from './backup.js';
 
 let deferredInstallPrompt = null;
 
@@ -165,6 +166,7 @@ function registerServiceWorker() {
 
 async function bootstrap() {
   hydrateIcons();
+  await checkAndImportUrlState();
   const settings = await ensureInitialSetup();
   applyTheme(settings);
 
