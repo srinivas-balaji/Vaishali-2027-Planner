@@ -14,6 +14,7 @@ export const ROUTES = [
   { id: 'wishlist', label: 'Wishlist', icon: 'star', mobilePrimary: false },
   { id: 'notes', label: 'Notes', icon: 'stickyNote', mobilePrimary: false },
   { id: 'selfcare', label: 'Self-Care', icon: 'heart', mobilePrimary: false },
+  { id: 'photos', label: 'Photo Diary', icon: 'camera', mobilePrimary: false },
   { id: 'settings', label: 'Settings', icon: 'settings', mobilePrimary: false },
 ];
 

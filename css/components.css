@@ -1009,3 +1009,75 @@ dialog::backdrop {
   font-weight: 700;
   border: 1px solid var(--border-medium);
 }
+
+/* Photo Diary Calendar Grid */
+.photo-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.photo-day-cell {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.photo-day-cell:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-focus);
+}
+
+.photo-day-cell.is-today-nudge {
+  border: 2px dashed var(--dusty-rose-deep);
+}
+
+.photo-day-cell.is-empty-slot {
+  background: transparent;
+  border: none;
+  cursor: default;
+}
+
+.photo-day-cell img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.photo-day-num {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background-color: rgba(0, 0, 0, 0.45);
+  color: #fff;
+}
+
+.photo-day-cell:not(.has-photo) .photo-day-num {
+  background-color: transparent;
+  color: var(--text-muted);
+}
+
+.photo-day-plus {
+  font-size: 1.25rem;
+  color: var(--text-muted);
+  opacity: 0.5;
+  transition: opacity var(--transition-fast);
+}
+
+.photo-day-cell:hover .photo-day-plus {
+  opacity: 1;
+  color: var(--dusty-rose-deep);
+}

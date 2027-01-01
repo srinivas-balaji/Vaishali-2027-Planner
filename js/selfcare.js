@@ -176,12 +176,14 @@ export async function renderSelfCare(container) {
           ${supplements.map((s) => {
             const taken = (log.supps || []).includes(s.id);
             return `
-              <button type="button" class="supp-card ${taken ? 'taken' : ''}" data-toggle-supp="${s.id}">
+              <div class="supp-card ${taken ? 'taken' : ''}" data-toggle-supp="${s.id}">
+                <button type="button" data-del-supp="${s.id}" aria-label="Remove ${escapeHtml(s.name)}"
+                  style="position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;font-size:12px;color:var(--text-muted);display:grid;place-items:center;">✕</button>
                 ${s.freq === 'weekly' ? '<span class="badge" style="font-size:0.65rem;padding:1px 6px;">Weekly</span>' : ''}
                 <div class="capsule-icon" style="background:linear-gradient(90deg, ${s.c1} 50%, ${s.c2} 50%);"></div>
                 <strong style="font-size:0.8rem;">${escapeHtml(s.name)}</strong>
                 <span class="muted" style="font-size:0.7rem;">${taken ? '✓ Taken' : 'Tap'}</span>
-              </button>
+              </div>
             `;
           }).join('')}
         </div>
@@ -265,13 +267,19 @@ export async function renderSelfCare(container) {
                     style="position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,0.45);color:#fff;font-size:11px;">✕</button>
                   <span>${escapeHtml(b.title)}</span>
                 </div>
-                <div class="muted" style="font-size:0.74rem;display:flex;justify-content:space-between;">
-                  <span>Page ${b.page}/${b.total}</span>
+                <div class="muted" style="font-size:0.74rem;display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                  <span style="display:inline-flex;align-items:center;gap:3px;">
+                    Page
+                    <input type="number" class="form-control" data-book-page-input="${b.id}" min="0" max="${b.total}" value="${b.page}"
+                      aria-label="Current page for ${escapeHtml(b.title)}"
+                      style="width:54px;min-block-size:26px;padding:2px 4px;font-size:0.74rem;text-align:center;">
+                    /${b.total}
+                  </span>
                   <span>${pct}%</span>
                 </div>
                 <div class="progress-bar-track" style="block-size:5px;"><div class="progress-bar-fill" style="width:${pct}%;"></div></div>
                 <div style="display:flex;gap:4px;">
-                  <button type="button" class="btn btn-soft btn-sm" data-book-p5="${b.id}" style="flex:1;">+5p</button>
+                  <button type="button" class="btn btn-soft btn-sm" data-book-p1="${b.id}" style="flex:1;">+1p</button>
                   <button type="button" class="btn btn-secondary btn-sm" data-book-fin="${b.id}" style="flex:1;">${b.finished ? '✓ Done' : 'Finish'}</button>
                 </div>
               </div>
@@ -444,15 +452,30 @@ export async function renderSelfCare(container) {
   });
 
   // Supplements
-  container.querySelectorAll('[data-toggle-supp]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const id = btn.dataset.toggleSupp;
+  container.querySelectorAll('[data-toggle-supp]').forEach((card) => {
+    card.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-del-supp]')) return;
+      const id = card.dataset.toggleSupp;
       const cur = new Set(log.supps || []);
       if (cur.has(id)) cur.delete(id);
       else cur.add(id);
       log.supps = Array.from(cur);
       await persist(true);
       renderSelfCare(container);
+    });
+  });
+
+  container.querySelectorAll('[data-del-supp]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const s = supplements.find((x) => x.id === btn.dataset.delSupp);
+      if (!s) return;
+      const ok = await confirmAction(`Remove supplement "${s.name}"?`, 'Remove Supplement');
+      if (ok) {
+        await updateSettings({ supplements: supplements.filter((x) => x.id !== s.id) });
+        showToast(`Removed ${s.name}`);
+        renderSelfCare(container);
+      }
     });
   });
 
@@ -571,23 +594,42 @@ export async function renderSelfCare(container) {
   // Library
   container.querySelectorAll('[data-select-book]').forEach((card) => {
     card.addEventListener('click', async (e) => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button') || e.target.closest('input')) return;
       await updateSettings({ activeBookId: card.dataset.selectBook });
       renderSelfCare(container);
     });
   });
 
-  container.querySelectorAll('[data-book-p5]').forEach((btn) => {
+  container.querySelectorAll('[data-book-page-input]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      scAnimateBook = true;
+      const bookId = input.dataset.bookPageInput;
+      const targetBook = books.find((b) => b.id === bookId);
+      if (!targetBook) return;
+      const val = Math.max(0, Math.min(targetBook.total, Number(input.value) || 0));
+      const diff = Math.max(0, val - (targetBook.page || 0));
+      const updated = books.map((b) => b.id === bookId ? { ...b, page: val, finished: val >= b.total } : b);
+      if (diff > 0) {
+        log.readingPages = (log.readingPages || 0) + diff;
+        log.readingMinutes = (log.readingMinutes || 0) + diff * 2;
+      }
+      await updateSettings({ books: updated, activeBookId: bookId });
+      await persist(true);
+      renderSelfCare(container);
+    });
+  });
+
+  container.querySelectorAll('[data-book-p1]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       scAnimateBook = true;
       const updated = books.map((b) => {
-        if (b.id !== btn.dataset.bookP5) return b;
-        const nextPage = Math.min(b.total, b.page + 5);
+        if (b.id !== btn.dataset.bookP1) return b;
+        const nextPage = Math.min(b.total, b.page + 1);
         return { ...b, page: nextPage, finished: nextPage >= b.total };
       });
-      log.readingPages = (log.readingPages || 0) + 5;
-      log.readingMinutes = (log.readingMinutes || 0) + 10;
-      await updateSettings({ books: updated, activeBookId: btn.dataset.bookP5 });
+      log.readingPages = (log.readingPages || 0) + 1;
+      log.readingMinutes = (log.readingMinutes || 0) + 2;
+      await updateSettings({ books: updated, activeBookId: btn.dataset.bookP1 });
       await persist(true);
       renderSelfCare(container);
     });

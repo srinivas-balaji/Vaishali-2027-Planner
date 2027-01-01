@@ -25,6 +25,7 @@ const QUOTES = [
 
 let animateWaterNext = false;
 let animateBookNext = false;
+let hideDoneChecklist = false;
 
 export async function renderDashboard(container) {
   const settings = await getSettings();
@@ -102,6 +103,25 @@ export async function renderDashboard(container) {
       color:${isTod ? '#fff' : 'var(--text-primary)'};font-weight:${isTod ? '700' : '400'};">${d}</span>`;
   }
 
+  // Build unified Today's Checklist (habits + self-care checklist items)
+  const scChecklist = Array.isArray(selfCareToday?.checklist) ? selfCareToday.checklist : [];
+  const checklistItems = [
+    ...habits.map((h) => ({
+      kind: 'habit',
+      id: h.id,
+      label: `${h.icon || '🌸'} ${h.name}`,
+      done: todayLogs.has(h.id),
+    })),
+    ...scChecklist.map((c, idx) => ({
+      kind: 'sc',
+      id: String(idx),
+      label: c.label,
+      done: Boolean(c.done),
+    })),
+  ];
+  const checklistDoneCount = checklistItems.filter((x) => x.done).length;
+  const visibleChecklist = hideDoneChecklist ? checklistItems.filter((x) => !x.done) : checklistItems;
+
   container.innerHTML = `
     <section class="hero-card" aria-label="Welcome Banner">
       <div class="hero-bg-art" aria-hidden="true"></div>
@@ -117,6 +137,37 @@ export async function renderDashboard(container) {
           <button type="button" class="btn btn-secondary btn-sm" id="dash-year-bloom">${icon('flower', 15)} Year in Bloom</button>
         </div>
       </div>
+    </section>
+
+    <!-- Today's Checklist (Habits + Daily Rituals) -->
+    <section class="card" style="margin-bottom:20px;" aria-labelledby="dash-checklist-title">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="dash-checklist-title">${icon('checkSquare', 18)} Today's Checklist</h2>
+          <p class="muted" style="margin-top:2px;">${checklistDoneCount} of ${checklistItems.length} completed today</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" id="dash-hide-done-btn">
+            ${hideDoneChecklist ? `Show all (${checklistDoneCount} done)` : `Hide done (${checklistDoneCount})`}
+          </button>
+          <button type="button" class="btn btn-soft btn-sm" data-nav="habits">Manage Habits</button>
+        </div>
+      </div>
+      ${visibleChecklist.length ? `
+        <div class="grid-auto" style="gap:10px;">
+          ${visibleChecklist.map((item) => `
+            <button type="button" class="item-row ${item.done ? 'is-done' : ''}" data-dash-cl-kind="${item.kind}" data-dash-cl-id="${escapeHtml(item.id)}"
+              style="padding:10px 12px;align-items:center;text-align:left;">
+              <span class="check-circle ${item.done ? 'checked' : ''}" style="width:20px;height:20px;min-width:20px;">
+                ${item.done ? icon('check', 12) : ''}
+              </span>
+              <span class="item-title" style="flex:1;font-weight:600;font-size:0.9rem;">${escapeHtml(item.label)}</span>
+            </button>
+          `).join('')}
+        </div>
+      ` : `
+        <p class="muted">${checklistItems.length ? 'All items hidden — great job!' : 'Add habits or self-care rituals to build your daily checklist.'}</p>
+      `}
     </section>
 
     <div class="grid-2" style="margin-bottom:20px;">
@@ -332,6 +383,39 @@ export async function renderDashboard(container) {
   `;
 
   // Wire dashboard actions
+  container.querySelector('#dash-hide-done-btn')?.addEventListener('click', () => {
+    hideDoneChecklist = !hideDoneChecklist;
+    renderDashboard(container);
+  });
+
+  container.querySelectorAll('[data-dash-cl-kind]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const kind = btn.dataset.dashClKind;
+      const id = btn.dataset.dashClId;
+      if (kind === 'habit') {
+        const existingLog = habitLogs.find((l) => l.habitId === id && l.date === todayISO);
+        await saveRecord('habitLogs', {
+          ...(existingLog || {}),
+          id: existingLog?.id || `${id}_${todayISO}`,
+          habitId: id,
+          date: todayISO,
+          completed: !(existingLog?.completed),
+        });
+      } else {
+        const idx = Number(id);
+        const list = [...scChecklist];
+        if (list[idx]) {
+          list[idx] = { ...list[idx], done: !list[idx].done };
+          await saveRecord('selfCareLogs', {
+            ...(selfCareToday || { id: todayISO }),
+            id: todayISO,
+            checklist: list,
+          });
+        }
+      }
+    });
+  });
+
   container.querySelector('#dash-water-plus')?.addEventListener('click', async () => {
     animateWaterNext = true;
     await saveRecord('selfCareLogs', {

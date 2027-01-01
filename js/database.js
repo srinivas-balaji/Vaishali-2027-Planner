@@ -3,7 +3,7 @@
    ========================================================================== */
 
 export const DB_NAME = 'vaishali_2027_planner';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const STORE_NAMES = [
   'settings',
@@ -22,6 +22,7 @@ export const STORE_NAMES = [
   'dailyPlans',
   'weeklyPlans',
   'selfCareLogs',
+  'photoDiary',
 ];
 
 let dbPromise = null;
@@ -65,6 +66,7 @@ export function openDatabase() {
       ensureStore('dailyPlans');
       ensureStore('weeklyPlans');
       ensureStore('selfCareLogs');
+      ensureStore('photoDiary', [['date', 'date']]);
     };
 
     request.onsuccess = () => resolve(request.result);

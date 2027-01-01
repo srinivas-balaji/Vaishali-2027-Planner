@@ -26,7 +26,7 @@ export async function exportAllDataAsJSON() {
   const stores = {};
   for (const name of STORE_NAMES) {
     const records = await getAll(name);
-    if (name === 'visionBoardImages') {
+    if (name === 'visionBoardImages' || name === 'photoDiary') {
       stores[name] = await Promise.all(
         records.map(async (r) => {
           if (r.blob instanceof Blob) {
@@ -97,7 +97,7 @@ export async function importBackupFromFile(file) {
       const map = new Map();
       for (const rec of list) {
         if (!rec || !rec.id) continue;
-        if (storeName === 'visionBoardImages' && rec.dataUrl && !(rec.blob instanceof Blob)) {
+        if ((storeName === 'visionBoardImages' || storeName === 'photoDiary') && rec.dataUrl && !(rec.blob instanceof Blob)) {
           const blob = await dataUrlToBlob(rec.dataUrl);
           const { dataUrl, ...rest } = rec;
           map.set(rec.id, { ...rest, blob });
@@ -142,7 +142,7 @@ export async function copyShareableStateLink() {
   try {
     const stores = {};
     for (const name of STORE_NAMES) {
-      if (name === 'visionBoardImages') continue; // binary blobs are too large for URL hashes
+      if (name === 'visionBoardImages' || name === 'photoDiary') continue; // binary blobs are too large for URL hashes
       stores[name] = await getAll(name);
     }
     const payload = {

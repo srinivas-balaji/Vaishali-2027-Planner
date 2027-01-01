@@ -16,6 +16,7 @@ import { renderFinance } from './finance.js';
 import { renderGoals } from './goals.js';
 import { renderWishlist, renderNotes } from './collections.js';
 import { renderSelfCare } from './selfcare.js';
+import { renderPhotos } from './photos.js';
 import { renderSettings, applyTheme, THEMES, normalizeThemeId } from './settings.js';
 import { startNotificationScheduler } from './notifications.js';
 import { checkAndImportUrlState } from './backup.js';
@@ -184,6 +185,7 @@ async function bootstrap() {
   registerRoute('wishlist', renderWishlist);
   registerRoute('notes', renderNotes);
   registerRoute('selfcare', renderSelfCare);
+  registerRoute('photos', renderPhotos);
   registerRoute('settings', renderSettings);
   registerRoute('more', renderMoreMenu);
 

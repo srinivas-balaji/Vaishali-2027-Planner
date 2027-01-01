@@ -32,6 +32,7 @@ const ICONS = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   flower: '<circle cx="12" cy="12" r="2.5"/><path d="M12 3a3 3 0 0 1 3 3c0 1.2-.7 2.2-1.7 2.7A3 3 0 0 1 18 11a3 3 0 0 1-3 3c-1.2 0-2.2-.7-2.7-1.7A3 3 0 0 1 12 21a3 3 0 0 1-3-3c0-1.2.7-2.2 1.7-2.7A3 3 0 0 1 6 11a3 3 0 0 1 3-3c1.2 0 2.2.7 2.7 1.7A3 3 0 0 1 12 3z"/>',
   star: '<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
 };
 
 export function icon(name, size = 18, className = '') {
