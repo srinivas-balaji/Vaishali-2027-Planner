@@ -11,6 +11,9 @@
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  scrollbar-gutter: stable;
   scroll-behavior: smooth;
 }
 
@@ -67,6 +70,30 @@ button {
   cursor: pointer;
   background: none;
   border: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+a, [role="button"] {
+  touch-action: manipulation;
+}
+
+/* Prevent iOS Safari auto-zoom on coarse pointer inputs */
+@media (pointer: coarse) {
+  input, textarea, select {
+    font-size: 16px;
+  }
+}
+
+/* Tabular figures to prevent number update jitter */
+.tabular-nums,
+#sc-med-display,
+.calendar-day,
+.progress-bar-track + *,
+.badge {
+  font-variant-numeric: tabular-nums;
 }
 
 img,

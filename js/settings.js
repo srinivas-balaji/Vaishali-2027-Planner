@@ -85,6 +85,15 @@ export function applyTheme(settings) {
   const validTheme = normalizeThemeId(settings.theme);
   document.documentElement.setAttribute('data-theme', validTheme);
 
+  const metaTheme = document.getElementById('meta-theme-color');
+  const themeColors = {
+    'blooming-romance': '#F8E3DF',
+    'midnight-gothic': '#171419',
+    'midnight-gothic-2': '#0A080D',
+    'enchanted-garden': '#F1F3E9',
+  };
+  if (metaTheme) metaTheme.setAttribute('content', themeColors[validTheme] || '#F8E3DF');
+
   const brandSidebar = document.getElementById('sidebar-brand-name');
   const brandMobile = document.getElementById('mobile-brand-name');
   const cleanName = (settings.displayName || '').trim();

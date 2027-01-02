@@ -123,11 +123,13 @@
   --mobile-header-height: 58px;
   --mobile-nav-height: 66px;
 
-  /* Transitions */
+  /* Transitions & Easing Curves */
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-fast: 160ms var(--ease-soft);
-  --transition-base: 260ms var(--ease-soft);
-  --transition-theme: 300ms var(--ease-soft);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --transition-fast: 150ms var(--ease-out);
+  --transition-base: 240ms var(--ease-out);
+  --transition-theme: 300ms var(--ease-out);
 
   color-scheme: light;
 }

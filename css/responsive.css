@@ -37,11 +37,13 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    block-size: var(--mobile-header-height);
-    padding-inline: var(--space-4);
-    background-color: var(--bg-sidebar);
+    block-size: calc(var(--mobile-header-height) + env(safe-area-inset-top, 0px));
+    padding-block-start: env(safe-area-inset-top, 0px);
+    padding-inline: max(var(--space-3), env(safe-area-inset-left, 0px)) max(var(--space-3), env(safe-area-inset-right, 0px));
+    background-color: var(--glass-sidebar);
     border-block-end: 1px solid var(--border-subtle);
-    backdrop-filter: blur(10px);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
   }
 
   .main-area {

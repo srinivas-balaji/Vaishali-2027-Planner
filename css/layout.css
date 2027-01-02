@@ -116,14 +116,20 @@
   color: var(--text-secondary);
   font-size: var(--text-sm);
   font-weight: 500;
-  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), transform 120ms var(--ease-out);
   text-align: start;
   inline-size: 100%;
 }
 
-.nav-item:hover {
-  background-color: var(--bg-accent-soft);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .nav-item:hover {
+    background-color: var(--bg-accent-soft);
+    color: var(--text-primary);
+  }
+}
+
+.nav-item:active {
+  transform: scale(0.98);
 }
 
 .nav-item.active {
