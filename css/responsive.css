@@ -107,10 +107,29 @@
     opacity: 0.25;
   }
 
+  .calendar-grid {
+    gap: 4px;
+  }
+
   .calendar-day {
-    min-block-size: 54px;
+    min-block-size: 48px;
     min-inline-size: 0;
-    padding: 4px;
+    padding: 6px 2px;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: var(--radius-sm);
+  }
+
+  .calendar-day-pills {
+    display: none;
+  }
+
+  .calendar-day-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-block-size: 7px;
   }
 
   .mobile-bottom-nav {

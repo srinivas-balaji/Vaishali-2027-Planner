@@ -619,11 +619,11 @@ dialog::backdrop {
   }
 }
 
-/* Calendar Grid */
+/* Calendar Grid (Balanced Proportions) */
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
 .calendar-weekday {
@@ -637,23 +637,29 @@ dialog::backdrop {
 }
 
 .calendar-day {
-  min-block-size: 76px;
+  min-block-size: 82px;
   min-inline-size: 0;
-  padding: 6px;
+  padding: 8px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-elevated);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 4px;
   text-align: start;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform 120ms var(--ease-out);
 }
 
-.calendar-day:hover {
-  border-color: var(--dusty-rose);
-  background-color: var(--bg-accent-soft);
+.calendar-day:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .calendar-day:hover {
+    border-color: var(--dusty-rose);
+    background-color: var(--bg-accent-soft);
+  }
 }
 
 .calendar-day.is-today {
@@ -667,6 +673,18 @@ dialog::backdrop {
 
 .calendar-day.is-outside {
   opacity: 0.42;
+}
+
+.calendar-day-pills {
+  inline-size: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.calendar-day-dots {
+  display: none;
 }
 
 .calendar-dot-row {

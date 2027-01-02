@@ -405,14 +405,17 @@ export async function renderCalendar(container) {
       cellsHtml += `
         <button type="button" class="${classes}" data-cal-day="${iso}">
           <span style="font-size:0.84rem;font-weight:700;">${dayNum}</span>
-          <div style="width:100%;display:flex;flex-direction:column;gap:2px;overflow:hidden;">
+          <div class="calendar-day-pills">
             ${dayEvents.slice(0, 2).map((ev) => `
               <span style="display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-                font-size:0.68rem;padding:1px 5px;border-radius:4px;background:${ev.color || 'var(--blush)'};color:#fff;">
+                font-size:0.68rem;padding:1px 5px;border-radius:4px;background:${ev.color || 'var(--dusty-rose-deep)'};color:#fff;text-shadow:0 1px 1px rgba(0,0,0,0.28);">
                 ${escapeHtml(ev.title)}
               </span>
             `).join('')}
             ${dayEvents.length > 2 ? `<span class="muted" style="font-size:0.65rem;">+${dayEvents.length - 2} more</span>` : ''}
+          </div>
+          <div class="calendar-day-dots" aria-hidden="true">
+            ${dayEvents.slice(0, 3).map((ev) => `<span class="event-dot" style="background:${ev.color || 'var(--dusty-rose-deep)'};"></span>`).join('')}
           </div>
         </button>
       `;

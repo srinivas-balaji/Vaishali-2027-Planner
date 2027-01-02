@@ -104,12 +104,20 @@
   --ambient-3: rgba(184, 199, 172, 0.35);
   --hero-scrim: linear-gradient(95deg, rgba(255, 249, 242, 0.88) 0%, rgba(255, 249, 242, 0.65) 55%, rgba(255, 249, 242, 0.25) 100%);
 
-  /* Radii & Shadows */
-  --radius-sm: 8px;
+  /* Centralized Corner Radius & Divider Tokens */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;
-  --radius-xl: 28px;
+  --radius-xl: 24px;
   --radius-pill: 999px;
+  --radius-card: var(--radius-lg);
+  --radius-modal: var(--radius-xl);
+  --radius-input: var(--radius-md);
+  --radius-btn: var(--radius-pill);
+  --radius-divider: 999px;
+  --divider-height: 1px;
+  --divider-color: var(--border-subtle);
 
   --shadow-xs: 0 1px 3px rgba(115, 91, 89, 0.06);
   --shadow-sm: 0 4px 14px rgba(115, 91, 89, 0.07);

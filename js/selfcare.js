@@ -1,29 +1,20 @@
 /* ==========================================================================
-   2027 Planner — Self-Care Corner (Water, Meditate, Breathe, Supps, Library, Gym, Gratitude, Forest)
+   2027 Planner — Self-Care Corner (Water, Meditate, Breathe, Library, Workout, Gratitude, Forest & 4-Period Analytics)
    ========================================================================== */
 
 import { getAll, getById, saveRecord, getSettings, updateSettings } from './storage.js';
 import {
-  escapeHtml, getTodayISO, addDaysISO, getWeekStartISO,
-  formatDateLong, showToast, confirmAction, uid
+  escapeHtml, getTodayISO, addDaysISO, getWeekStartISO, daysInMonth,
+  formatDateLong, formatDateShort, showToast, confirmAction, uid
 } from './utils.js';
 import { icon } from './icons.js';
-import { renderWaterGlassSVG, renderOpenBookSVG } from './charts.js';
+import { renderWaterGlassSVG, renderOpenBookSVG, renderBarChart } from './charts.js';
 
 const DEFAULT_CHECKLIST = [
   'Morning skincare & SPF',
   '10 mins gentle stretching or walk',
   'Screen-free tea or quiet break',
   'Evening skincare & wind-down',
-];
-
-const DEFAULT_SUPPLEMENTS = [
-  { id: 's1', name: 'Vitamin D', freq: 'weekly', c1: '#E0A97B', c2: '#FFF9F2' },
-  { id: 's2', name: 'Vitamin B12', freq: 'daily', c1: '#D9B5B5', c2: '#FCF2F0' },
-  { id: 's3', name: 'Iron', freq: 'daily', c1: '#B85C5C', c2: '#FBE9E0' },
-  { id: 's4', name: 'Moringa powder', freq: 'daily', c1: '#7F9670', c2: '#EBF2E7' },
-  { id: 's5', name: 'Amla powder', freq: 'daily', c1: '#94B2C7', c2: '#EAF1F5' },
-  { id: 's6', name: 'Seeds', freq: 'daily', c1: '#B87D4B', c2: '#FBF0E4' },
 ];
 
 const DEFAULT_BOOKS = [
@@ -33,6 +24,7 @@ const DEFAULT_BOOKS = [
 ];
 
 const GYM_TYPES = ['Strength', 'Legs', 'Upper body', 'Cardio', 'Yoga', 'Walk'];
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const SELFCARE_COLORS = [
   '#D9B5B5', '#7F9670', '#E0A97B', '#6E9BC5', '#A589C1',
@@ -41,11 +33,11 @@ const SELFCARE_COLORS = [
 ];
 
 let scTab = 'tracker'; // 'tracker' | 'analytics'
+let scAnalyticsPeriod = 'weekly'; // 'weekly' | 'monthly' | 'quarterly' | 'yearly'
 let selectedDate = null;
 let scAnimateWater = false;
 let scAnimateBook = false;
 
-// Meditate & Breathe ephemeral timer state
 let medDurationSec = 15 * 60;
 let medRemainingSec = 15 * 60;
 let medRunning = false;
@@ -66,7 +58,6 @@ export async function renderSelfCare(container) {
     getAll('habitLogs'),
   ]);
 
-  const supplements = Array.isArray(settings.supplements) ? settings.supplements : DEFAULT_SUPPLEMENTS;
   const books = Array.isArray(settings.books) ? settings.books : DEFAULT_BOOKS;
   const activeBook = books.find((b) => b.id === settings.activeBookId) || books[0] || null;
 
@@ -78,7 +69,6 @@ export async function renderSelfCare(container) {
     readingMinutes: 0,
     readingPages: 0,
     meditateMin: 0,
-    supps: [],
     gym: false,
     gymType: 'Strength',
     gymMin: 0,
@@ -94,13 +84,11 @@ export async function renderSelfCare(container) {
   const waterTargetL = ((target * 250) / 1000).toFixed(1);
   const waterPct = Math.min(100, Math.round((waterCount / target) * 100));
 
-  // Mood overview from real journal entries
   const moodCounts = new Map();
   journalEntries.forEach((j) => {
     if (j.mood) moodCounts.set(j.mood, (moodCounts.get(j.mood) || 0) + 1);
   });
 
-  // Gym 7-day overview
   const weekStart = getWeekStartISO(selectedDate, settings.weekStart || 'monday');
   const logByDate = new Map(allLogs.map((l) => [l.id, l]));
   const weekGymDays = Array.from({ length: 7 }, (_, i) => {
@@ -111,12 +99,11 @@ export async function renderSelfCare(container) {
   const gymWeekCount = weekGymDays.filter((d) => d.went).length;
   const dayLabels = settings.weekStart === 'sunday' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-  // Forest XP from real self-care completions + completed tasks + habit check-ins
+  // Forest XP from real self-care completions (without supplements) + tasks + habits
   const selfCareActions = allLogs.reduce((sum, l) => {
     let dayPts = 0;
     dayPts += (l.checklist || []).filter((c) => c.done).length;
     if ((l.waterCount || 0) >= target) dayPts += 1;
-    dayPts += (l.supps || []).length;
     if ((l.meditateMin || 0) > 0) dayPts += 1;
     if ((l.readingPages || 0) > 0 || (l.readingMinutes || 0) > 0) dayPts += 1;
     if (l.gym) dayPts += 1;
@@ -130,7 +117,6 @@ export async function renderSelfCare(container) {
   const level = Math.floor(xp / 160) + 1;
   const curXp = xp % 160;
 
-  // Meditate timer formatting
   const medMinDisp = String(Math.floor(medRemainingSec / 60)).padStart(2, '0');
   const medSecDisp = String(medRemainingSec % 60).padStart(2, '0');
   const medRingC = 2 * Math.PI * 52;
@@ -158,66 +144,119 @@ export async function renderSelfCare(container) {
   };
 
   const renderAnalyticsTab = () => {
-    const dayScore = (iso) => {
-      const l = iso === selectedDate ? log : logByDate.get(iso);
-      if (!l) return 0;
+    const scoreOf = (l) => {
+      if (!l) return null; // null distinguishes no recorded day from 0%
       let pts = 0;
       if ((l.waterCount || 0) >= target) pts++;
-      if ((l.supps || []).length > 0) pts++;
       if ((l.meditateMin || 0) > 0) pts++;
       if ((l.readingPages || 0) > 0 || (l.readingMinutes || 0) > 0) pts++;
       if (l.gym) pts++;
       if ((l.steps || 0) >= 3000) pts++;
       if ((l.gratitude || []).some((g) => g && g.trim())) pts++;
       if ((l.checklist || []).some((c) => c.done)) pts++;
-      return Math.round((pts / 8) * 100);
+      return Math.round((pts / 7) * 100);
     };
 
-    let workouts30 = 0, steps30 = 0, med30 = 0, read30 = 0, waterDays30 = 0, suppDays30 = 0, gratDays30 = 0;
-    for (let i = 0; i < 30; i++) {
-      const k = addDaysISO(todayISO, -i);
-      const l = k === selectedDate ? log : logByDate.get(k);
-      if (!l) continue;
-      if (l.gym) workouts30++;
-      steps30 += l.steps || 0;
-      med30 += l.meditateMin || 0;
-      read30 += l.readingPages || 0;
-      if ((l.waterCount || 0) >= target) waterDays30++;
-      if ((l.supps || []).length > 0) suppDays30++;
-      if ((l.gratitude || []).some((g) => g && g.trim())) gratDays30++;
-    }
+    const getLogFor = (iso) => (iso === selectedDate ? (logRec ? log : null) : logByDate.get(iso) || null);
 
-    let barsHtml = '';
-    for (let i = 20; i >= 0; i--) {
-      const k = addDaysISO(todayISO, -i);
-      const pct = dayScore(k);
-      barsHtml += `
-        <div class="bar-col" title="${k}: ${pct}%">
-          <div class="bar-fill ${pct >= 75 ? 'met' : ''}" style="height:${Math.max(4, pct)}%;"></div>
-          <span class="bar-lbl">${k.slice(8, 10)}</span>
-        </div>
-      `;
-    }
+    const summarizeDates = (dates) => {
+      let recorded = 0, scoreSum = 0, workouts = 0, steps = 0, medMin = 0, readPages = 0, waterMet = 0, gratDays = 0, clDays = 0;
+      dates.forEach((iso) => {
+        const l = getLogFor(iso);
+        if (!l) return;
+        const sc = scoreOf(l);
+        if (sc !== null) { recorded++; scoreSum += sc; }
+        if (l.gym) workouts++;
+        steps += l.steps || 0;
+        medMin += l.meditateMin || 0;
+        readPages += l.readingPages || 0;
+        if ((l.waterCount || 0) >= target) waterMet++;
+        if ((l.gratitude || []).some((g) => g && g.trim())) gratDays++;
+        if ((l.checklist || []).some((c) => c.done)) clDays++;
+      });
+      const avgPct = recorded ? Math.round(scoreSum / recorded) : null;
+      return { recorded, totalDays: dates.length, avgPct, workouts, steps, medMin, readPages, waterMet, gratDays, clDays };
+    };
 
-    const startHeat = addDaysISO(todayISO, -(15 * 7 - 1));
-    let heatHtml = '';
-    for (let w = 0; w < 15; w++) {
-      heatHtml += '<div class="heatmap-col">';
-      for (let d = 0; d < 7; d++) {
-        const k = addDaysISO(startHeat, w * 7 + d);
-        const pct = dayScore(k);
-        const cls = pct >= 75 ? 'heat-3' : pct >= 40 ? 'heat-2' : pct > 0 ? 'heat-1' : '';
-        heatHtml += `<div class="heat-cell ${cls}" title="${k}: ${pct}%"></div>`;
+    const refISO = selectedDate;
+    const refYear = Number(refISO.slice(0, 4));
+    const refMonth = Number(refISO.slice(5, 7)) - 1;
+    const refQ = Math.floor(refMonth / 3); // 0..3
+
+    let periodLabel = '';
+    let curDates = [];
+    let prevDates = [];
+    let chartBars = [];
+
+    if (scAnalyticsPeriod === 'weekly') {
+      const wStart = getWeekStartISO(refISO, settings.weekStart || 'monday');
+      curDates = Array.from({ length: 7 }, (_, i) => addDaysISO(wStart, i));
+      prevDates = Array.from({ length: 7 }, (_, i) => addDaysISO(wStart, i - 7));
+      periodLabel = `${formatDateShort(curDates[0])} – ${formatDateShort(curDates[6])}`;
+      chartBars = curDates.map((iso) => {
+        const sc = scoreOf(getLogFor(iso));
+        return { label: iso.slice(8, 10), value: sc ?? 0, hasData: sc !== null, title: `${iso}: ${sc !== null ? `${sc}%` : 'No entry'}` };
+      });
+    } else if (scAnalyticsPeriod === 'monthly') {
+      const dCount = daysInMonth(refYear, refMonth);
+      const prefix = `${refYear}-${String(refMonth + 1).padStart(2, '0')}`;
+      curDates = Array.from({ length: dCount }, (_, i) => `${prefix}-${String(i + 1).padStart(2, '0')}`);
+      const prevM = refMonth === 0 ? 11 : refMonth - 1;
+      const prevY = refMonth === 0 ? refYear - 1 : refYear;
+      const prevCount = daysInMonth(prevY, prevM);
+      const prevPrefix = `${prevY}-${String(prevM + 1).padStart(2, '0')}`;
+      prevDates = Array.from({ length: prevCount }, (_, i) => `${prevPrefix}-${String(i + 1).padStart(2, '0')}`);
+      periodLabel = `${MONTHS_SHORT[refMonth]} ${refYear}`;
+      chartBars = curDates.map((iso) => {
+        const sc = scoreOf(getLogFor(iso));
+        return { label: iso.slice(8, 10), value: sc ?? 0, hasData: sc !== null, title: `${iso}: ${sc !== null ? `${sc}%` : 'No entry'}` };
+      });
+    } else if (scAnalyticsPeriod === 'quarterly') {
+      const qMonths = [refQ * 3, refQ * 3 + 1, refQ * 3 + 2];
+      qMonths.forEach((m) => {
+        const dc = daysInMonth(refYear, m);
+        for (let d = 1; d <= dc; d++) curDates.push(`${refYear}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+      });
+      const pQ = refQ === 0 ? 3 : refQ - 1;
+      const pY = refQ === 0 ? refYear - 1 : refYear;
+      [pQ * 3, pQ * 3 + 1, pQ * 3 + 2].forEach((m) => {
+        const dc = daysInMonth(pY, m);
+        for (let d = 1; d <= dc; d++) prevDates.push(`${pY}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+      });
+      periodLabel = `Q${refQ + 1} ${refYear} (${MONTHS_SHORT[qMonths[0]]}–${MONTHS_SHORT[qMonths[2]]})`;
+      chartBars = qMonths.map((m) => {
+        const dc = daysInMonth(refYear, m);
+        const mDates = Array.from({ length: dc }, (_, i) => `${refYear}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`);
+        const s = summarizeDates(mDates);
+        return { label: MONTHS_SHORT[m], value: s.avgPct ?? 0, hasData: s.recorded > 0, title: `${MONTHS_SHORT[m]}: ${s.avgPct !== null ? `${s.avgPct}%` : 'No entries'}` };
+      });
+    } else {
+      // Yearly
+      for (let m = 0; m < 12; m++) {
+        const dc = daysInMonth(refYear, m);
+        for (let d = 1; d <= dc; d++) curDates.push(`${refYear}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
       }
-      heatHtml += '</div>';
+      periodLabel = `Year ${refYear}`;
+      chartBars = Array.from({ length: 12 }, (_, m) => {
+        const dc = daysInMonth(refYear, m);
+        const mDates = Array.from({ length: dc }, (_, i) => `${refYear}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`);
+        const s = summarizeDates(mDates);
+        return { label: MONTHS_SHORT[m], value: s.avgPct ?? 0, hasData: s.recorded > 0, title: `${MONTHS_SHORT[m]}: ${s.avgPct !== null ? `${s.avgPct}%` : 'No entries'}` };
+      });
     }
 
-    const routines = [
-      { label: 'Hydration Goal Met', val: waterDays30, color: SELFCARE_COLORS[3] },
-      { label: 'Workouts Completed', val: workouts30, color: SELFCARE_COLORS[5] },
-      { label: 'Supplements Taken', val: suppDays30, color: SELFCARE_COLORS[1] },
-      { label: 'Gratitude Logged', val: gratDays30, color: SELFCARE_COLORS[2] },
-    ];
+    const cur = summarizeDates(curDates);
+    const prev = summarizeDates(prevDates);
+    const deltaText = (cur.avgPct !== null && prev.avgPct !== null)
+      ? `${cur.avgPct - prev.avgPct >= 0 ? '+' : ''}${cur.avgPct - prev.avgPct}% vs prior`
+      : 'No prior period data';
+
+    const activities = [
+      { label: 'Hydration Goal Met', value: cur.waterMet, color: SELFCARE_COLORS[3] },
+      { label: 'Workouts Completed', value: cur.workouts, color: SELFCARE_COLORS[5] },
+      { label: 'Gratitude Logged', value: cur.gratDays, color: SELFCARE_COLORS[2] },
+      { label: 'Checklist Active Days', value: cur.clDays, color: SELFCARE_COLORS[1] },
+    ].sort((a, b) => b.value - a.value);
 
     const workoutLogs = [...allLogs]
       .filter((l) => l.gym || (l.steps || 0) > 0 || (l.gymMin || 0) > 0)
@@ -225,85 +264,97 @@ export async function renderSelfCare(container) {
       .slice(0, 14);
 
     return `
-      <div class="grid-3" style="margin-bottom:20px;">
-        <div class="card card-blush">
-          <div class="muted">Workouts (30d)</div>
-          <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${workouts30} <span class="muted" style="font-size:0.85rem;">sessions</span></div>
-        </div>
-        <div class="card">
-          <div class="muted">Total Steps (30d)</div>
-          <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${steps30.toLocaleString()}</div>
-        </div>
-        <div class="card card-peach">
-          <div class="muted">Meditate / Read (30d)</div>
-          <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${med30}m / ${read30}p</div>
-        </div>
-      </div>
-
-      <div class="card" style="margin-bottom:20px;">
-        <div class="card-header">
+      <div class="card card-blush" style="margin-bottom:24px;">
+        <div class="card-header" style="margin-bottom:12px;flex-wrap:wrap;">
           <div>
-            <h2 class="card-title">21-Day Self-Care Activity</h2>
-            <p class="muted">Daily wellness score across all self-care routines</p>
+            <h2 class="card-title">Self-Care Analytics</h2>
+            <p class="muted" style="margin-top:2px;">${escapeHtml(periodLabel)} • ${cur.recorded} active day(s) logged</p>
           </div>
-          <span class="badge badge-sage">Forest Level ${level} (${xp} XP)</span>
+          <div class="pill-tabs" role="tablist" aria-label="Self-care analytics period">
+            ${['weekly', 'monthly', 'quarterly', 'yearly'].map((p) => `
+              <button type="button" class="pill-tab ${scAnalyticsPeriod === p ? 'active' : ''}" data-sc-period="${p}">
+                ${p.charAt(0).toUpperCase() + p.slice(1)}
+              </button>
+            `).join('')}
+          </div>
         </div>
-        <div class="bar-chart">
-          <div class="bar-goal-line" style="bottom:${24 + 0.75 * 128}px;"></div>
-          ${barsHtml}
+
+        <div class="grid-3">
+          <div class="card card-elevated" style="padding:16px;">
+            <div class="muted" style="font-size:0.8rem;">Wellness Activity Rate</div>
+            <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${cur.avgPct !== null ? `${cur.avgPct}%` : '—'}</div>
+            <div class="muted" style="font-size:0.75rem;">${deltaText}</div>
+          </div>
+          <div class="card card-elevated" style="padding:16px;">
+            <div class="muted" style="font-size:0.8rem;">Workouts &amp; Steps</div>
+            <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${cur.workouts} <span class="muted" style="font-size:0.85rem;">· ${cur.steps.toLocaleString()} steps</span></div>
+            <div class="muted" style="font-size:0.75rem;">Forest Level ${level} (${xp} XP)</div>
+          </div>
+          <div class="card card-elevated" style="padding:16px;">
+            <div class="muted" style="font-size:0.8rem;">Meditate &amp; Reading</div>
+            <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${cur.medMin}m / ${cur.readPages}p</div>
+            <div class="muted" style="font-size:0.75rem;">Recorded in period</div>
+          </div>
         </div>
       </div>
 
-      <div class="grid-2" style="margin-bottom:20px;">
-        <div class="card">
-          <h3 class="card-title" style="margin-bottom:12px;">15-Week Self-Care Heatmap</h3>
-          <div class="heatmap-grid">${heatHtml}</div>
+      ${cur.recorded === 0 ? `
+        <div class="card empty-state" style="margin-bottom:24px;">
+          <img src="./assets/illustrations/empty-bloom.svg" alt="" class="empty-state-art">
+          <h3>No self-care entries recorded for ${escapeHtml(periodLabel)}</h3>
+          <p class="muted">Log water, meditation, reading, workouts, or gratitude to see real trends here.</p>
         </div>
-        <div class="card">
-          <h3 class="card-title" style="margin-bottom:12px;">30-Day Routine Breakdown</h3>
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            ${routines.map((r) => `
-              <div>
-                <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:4px;">
-                  <span>${r.label}</span>
-                  <strong>${r.val} / 30d</strong>
-                </div>
-                <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${Math.round((r.val / 30) * 100)}%;background:${r.color};"></div></div>
+      ` : `
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">${scAnalyticsPeriod.charAt(0).toUpperCase() + scAnalyticsPeriod.slice(1)} Activity Trend</h3>
+              <p class="muted">Bars reflect recorded days only (missing days are not assumed missed)</p>
+            </div>
+          </div>
+          <div class="bar-chart">
+            <div class="bar-goal-line" style="bottom:${24 + 0.75 * 128}px;"></div>
+            ${chartBars.map((b) => `
+              <div class="bar-col" title="${escapeHtml(b.title)}">
+                <div class="bar-fill ${b.value >= 75 ? 'met' : ''}" style="height:${b.hasData ? Math.max(6, b.value) : 2}%;opacity:${b.hasData ? 1 : 0.22};"></div>
+                <span class="bar-lbl">${escapeHtml(b.label)}</span>
               </div>
             `).join('')}
           </div>
         </div>
-      </div>
 
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">Daily Workout &amp; Steps Log</h2>
-        </div>
-        ${workoutLogs.length ? `
-          <div style="overflow-x:auto;">
-            <table style="width:100%;border-collapse:collapse;">
-              <thead>
-                <tr style="border-bottom:1px solid var(--border-subtle);font-size:0.8rem;color:var(--text-muted);">
-                  <th style="text-align:left;padding:8px;">Date</th>
-                  <th style="text-align:left;padding:8px;">Workout</th>
-                  <th style="text-align:right;padding:8px;">Duration</th>
-                  <th style="text-align:right;padding:8px;">Steps</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${workoutLogs.map((w) => `
-                  <tr style="border-bottom:1px solid var(--border-subtle);font-size:0.88rem;">
-                    <td style="padding:8px;">${escapeHtml(w.id)}</td>
-                    <td style="padding:8px;">${w.gym ? `<span class="badge badge-sage">✓ ${escapeHtml(w.gymType || 'Workout')}</span>` : '<span class="muted">—</span>'}</td>
-                    <td style="padding:8px;text-align:right;">${w.gymMin ? `${w.gymMin} min` : '—'}</td>
-                    <td style="padding:8px;text-align:right;"><strong>${(w.steps || 0).toLocaleString()}</strong></td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
+        <div class="grid-2" style="margin-bottom:24px;">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:12px;">Most Practised Activities</h3>
+            ${renderBarChart(activities, (v) => `${v}d`)}
           </div>
-        ` : '<p class="muted">Log your daily workouts and steps to build your history here.</p>'}
-      </div>
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:12px;">Daily Workout &amp; Steps Log</h3>
+            ${workoutLogs.length ? `
+              <div style="overflow-x:auto;">
+                <table style="width:100%;border-collapse:collapse;">
+                  <thead>
+                    <tr style="border-bottom:1px solid var(--border-subtle);font-size:0.78rem;color:var(--text-muted);">
+                      <th style="text-align:left;padding:6px;">Date</th>
+                      <th style="text-align:left;padding:6px;">Workout</th>
+                      <th style="text-align:right;padding:6px;">Steps</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${workoutLogs.slice(0, 8).map((w) => `
+                      <tr style="border-bottom:1px solid var(--border-subtle);font-size:0.84rem;">
+                        <td style="padding:6px;">${escapeHtml(w.id)}</td>
+                        <td style="padding:6px;">${w.gym ? `<span class="badge badge-sage">✓ ${escapeHtml(w.gymType || 'Workout')}</span>` : '<span class="muted">—</span>'}</td>
+                        <td style="padding:6px;text-align:right;"><strong>${(w.steps || 0).toLocaleString()}</strong></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : '<p class="muted">No workout or step logs recorded yet.</p>'}
+          </div>
+        </div>
+      `}
     `;
   };
 
@@ -323,9 +374,8 @@ export async function renderSelfCare(container) {
     </div>
 
     ${scTab === 'analytics' ? renderAnalyticsTab() : `
-
-    <!-- Row 1: Drink Water, Supplements & Superfoods, Meditate & Breathe -->
-    <div class="grid-3" style="margin-bottom:20px;">
+    <!-- Row 1: Drink Water & Meditate & Breathe (2 balanced columns after removing Supplements) -->
+    <div class="grid-2" style="margin-bottom:24px;">
       <!-- Drink Water -->
       <div class="card card-blush">
         <div class="card-header">
@@ -337,7 +387,7 @@ export async function renderSelfCare(container) {
         </div>
         <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
           ${renderWaterGlassSVG(waterPct, scAnimateWater)}
-          <div style="flex:1;min-inline-size:140px;display:flex;flex-direction:column;gap:8px;">
+          <div style="flex:1;min-inline-size:150px;display:flex;flex-direction:column;gap:8px;">
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn btn-secondary btn-sm" id="sc-water-minus">-250ml</button>
               <button type="button" class="btn btn-primary btn-sm" id="sc-water-plus" style="flex:1;">+250ml</button>
@@ -353,36 +403,6 @@ export async function renderSelfCare(container) {
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- Supplements & Superfoods -->
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Supplements &amp; Superfoods</h2>
-            <div class="muted" style="font-size:0.78rem;">Tap when taken today</div>
-          </div>
-          <span class="badge badge-peach">${(log.supps || []).length} / ${supplements.length}</span>
-        </div>
-        <div class="supp-grid" style="margin-bottom:10px;">
-          ${supplements.map((s) => {
-            const taken = (log.supps || []).includes(s.id);
-            return `
-              <div class="supp-card ${taken ? 'taken' : ''}" data-toggle-supp="${s.id}">
-                <button type="button" data-del-supp="${s.id}" aria-label="Remove ${escapeHtml(s.name)}"
-                  style="position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;font-size:12px;color:var(--text-muted);display:grid;place-items:center;">✕</button>
-                ${s.freq === 'weekly' ? '<span class="badge" style="font-size:0.65rem;padding:1px 6px;">Weekly</span>' : ''}
-                <div class="capsule-icon" style="background:linear-gradient(90deg, ${s.c1} 50%, ${s.c2} 50%);"></div>
-                <strong style="font-size:0.8rem;">${escapeHtml(s.name)}</strong>
-                <span class="muted" style="font-size:0.7rem;">${taken ? '✓ Taken' : 'Tap'}</span>
-              </div>
-            `;
-          }).join('')}
-        </div>
-        <form id="sc-add-supp-form" style="display:flex;gap:6px;">
-          <input type="text" class="form-control" id="sc-new-supp" placeholder="Add supplement..." style="min-block-size:36px;padding:6px 10px;font-size:0.84rem;">
-          <button type="submit" class="btn btn-soft btn-sm">+</button>
-        </form>
       </div>
 
       <!-- Meditate & Breathe -->
@@ -401,43 +421,40 @@ export async function renderSelfCare(container) {
             </div>
           </div>
 
-          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
-            <button type="button" id="sc-med-ring-btn" title="Click to start or pause timer" style="position:relative;display:inline-grid;place-items:center;">
-              <svg viewBox="0 0 124 124" width="118" height="118">
-                <circle cx="62" cy="62" r="52" fill="none" stroke="var(--chart-ring-track, var(--blush))" stroke-width="7"/>
-                <circle id="sc-med-circle" cx="62" cy="62" r="52" fill="none" stroke="var(--chart-ring-fill, var(--sage-deep))" stroke-width="7"
-                  stroke-linecap="round" stroke-dasharray="${medRingC}" stroke-dashoffset="${medOffset}" transform="rotate(-90 62 62)"/>
-              </svg>
-              <div style="position:absolute;text-align:center;">
-                <div id="sc-med-display" style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700;">${medMinDisp}:${medSecDisp}</div>
-                <div id="sc-med-state" class="muted" style="font-size:0.68rem;">${medRunning ? 'PAUSE' : 'BEGIN'}</div>
+          <div style="display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:12px;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+              <button type="button" id="sc-med-ring-btn" title="Click to start or pause timer" style="position:relative;display:inline-grid;place-items:center;">
+                <svg viewBox="0 0 124 124" width="112" height="112">
+                  <circle cx="62" cy="62" r="52" fill="none" stroke="var(--chart-ring-track, var(--blush))" stroke-width="7"/>
+                  <circle id="sc-med-circle" cx="62" cy="62" r="52" fill="none" stroke="var(--chart-ring-fill, var(--sage-deep))" stroke-width="7"
+                    stroke-linecap="round" stroke-dasharray="${medRingC}" stroke-dashoffset="${medOffset}" transform="rotate(-90 62 62)"/>
+                </svg>
+                <div style="position:absolute;text-align:center;">
+                  <div id="sc-med-display" style="font-family:var(--font-serif);font-size:1.35rem;font-weight:700;">${medMinDisp}:${medSecDisp}</div>
+                  <div id="sc-med-state" class="muted" style="font-size:0.68rem;">${medRunning ? 'PAUSE' : 'BEGIN'}</div>
+                </div>
+              </button>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-secondary btn-sm" id="sc-med-m5">-5m</button>
+                <button type="button" class="btn btn-primary btn-sm" id="sc-med-save">Save</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="sc-med-p5">+5m</button>
               </div>
-            </button>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="btn btn-secondary btn-sm" id="sc-med-m5">-5m</button>
-              <button type="button" class="btn btn-primary btn-sm" id="sc-med-save">Save Session</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="sc-med-p5">+5m</button>
             </div>
-          </div>
-        </div>
 
-        <div style="border-top:1px solid var(--border-subtle);padding-top:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <strong style="font-size:0.95rem;">Breathe</strong>
-              <div class="muted" style="font-size:0.75rem;">Inhale 4s · Hold 2s · Exhale 6s</div>
+            <div style="text-align:center;">
+              <strong style="font-size:0.9rem;">Breathe (4-2-6)</strong>
+              <div class="muted" style="font-size:0.74rem;" id="sc-breathe-status">Ready</div>
+              <button type="button" class="breathe-orb" id="sc-breathe-orb">
+                <span id="sc-breathe-label">Begin</span>
+              </button>
             </div>
-            <span class="badge" id="sc-breathe-status">Ready</span>
           </div>
-          <button type="button" class="breathe-orb" id="sc-breathe-orb">
-            <span id="sc-breathe-label">Begin</span>
-          </button>
         </div>
       </div>
     </div>
 
-    <!-- Row 2: Library & Gym & Steps -->
-    <div class="grid-2" style="margin-bottom:20px;">
+    <!-- Row 2: Library & Workout & Steps -->
+    <div class="grid-2" style="margin-bottom:24px;">
       <!-- Library -->
       <div class="card">
         <div class="card-header">
@@ -529,8 +546,7 @@ export async function renderSelfCare(container) {
     </div>
 
     <!-- Row 3: Gratitude Jar, Forest XP Tree, Daily Checklist & Mood -->
-    <div class="grid-3" style="margin-bottom:20px;">
-      <!-- Gratitude Journal & Memory Jar -->
+    <div class="grid-3">
       <div class="card">
         <div class="card-header">
           <div>
@@ -551,7 +567,6 @@ export async function renderSelfCare(container) {
         </div>
       </div>
 
-      <!-- Forest XP Tree -->
       <div class="card card-peach" style="display:flex;flex-direction:column;justify-content:space-between;">
         <div class="card-header" style="margin-bottom:4px;">
           <div>
@@ -569,7 +584,6 @@ export async function renderSelfCare(container) {
         </div>
       </div>
 
-      <!-- Daily Self-Care Checklist & Mood -->
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">${icon('heart', 18)} Daily Checklist</h2>
@@ -619,12 +633,14 @@ export async function renderSelfCare(container) {
   container.querySelectorAll('[data-sc-tab]').forEach((b) => {
     b.addEventListener('click', () => { scTab = b.dataset.scTab; renderSelfCare(container); });
   });
-
+  container.querySelectorAll('[data-sc-period]').forEach((b) => {
+    b.addEventListener('click', () => { scAnalyticsPeriod = b.dataset.scPeriod; renderSelfCare(container); });
+  });
   container.querySelector('#sc-date')?.addEventListener('change', (e) => {
     if (e.target.value) { selectedDate = e.target.value; renderSelfCare(container); }
   });
 
-  // Water controls
+  // Water
   const addWaterGlasses = async (delta) => {
     if (delta > 0) scAnimateWater = true;
     log.waterCount = Math.max(0, (log.waterCount || 0) + delta);
@@ -642,71 +658,24 @@ export async function renderSelfCare(container) {
     renderSelfCare(container);
   });
 
-  // Supplements
-  container.querySelectorAll('[data-toggle-supp]').forEach((card) => {
-    card.addEventListener('click', async (e) => {
-      if (e.target.closest('[data-del-supp]')) return;
-      const id = card.dataset.toggleSupp;
-      const cur = new Set(log.supps || []);
-      if (cur.has(id)) cur.delete(id);
-      else cur.add(id);
-      log.supps = Array.from(cur);
-      await persist(true);
-      renderSelfCare(container);
-    });
-  });
-
-  container.querySelectorAll('[data-del-supp]').forEach((btn) => {
-    btn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const s = supplements.find((x) => x.id === btn.dataset.delSupp);
-      if (!s) return;
-      const ok = await confirmAction(`Remove supplement "${s.name}"?`, 'Remove Supplement');
-      if (ok) {
-        await updateSettings({ supplements: supplements.filter((x) => x.id !== s.id) });
-        showToast(`Removed ${s.name}`);
-        renderSelfCare(container);
-      }
-    });
-  });
-
-  container.querySelector('#sc-add-supp-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const name = container.querySelector('#sc-new-supp').value.trim();
-    if (!name) return;
-    const c1 = SELFCARE_COLORS[supplements.length % SELFCARE_COLORS.length];
-    const nextSupps = [...supplements, { id: uid('sup'), name, freq: 'daily', c1, c2: '#FFF9F2' }];
-    await updateSettings({ supplements: nextSupps });
-    showToast(`Added ${name}`);
-    renderSelfCare(container);
-  });
-
   // Meditate
   const updateMedUI = () => {
     const disp = container.querySelector('#sc-med-display');
     const st = container.querySelector('#sc-med-state');
     const circ = container.querySelector('#sc-med-circle');
-    if (disp) {
-      disp.textContent = `${String(Math.floor(medRemainingSec / 60)).padStart(2, '0')}:${String(medRemainingSec % 60).padStart(2, '0')}`;
-    }
+    if (disp) disp.textContent = `${String(Math.floor(medRemainingSec / 60)).padStart(2, '0')}:${String(medRemainingSec % 60).padStart(2, '0')}`;
     if (st) st.textContent = medRunning ? 'PAUSE' : 'BEGIN';
-    if (circ) {
-      const frac = medDurationSec ? medRemainingSec / medDurationSec : 1;
-      circ.setAttribute('stroke-dashoffset', String(medRingC * (1 - frac)));
-    }
+    if (circ) circ.setAttribute('stroke-dashoffset', String(medRingC * (1 - (medDurationSec ? medRemainingSec / medDurationSec : 1))));
   };
-
   container.querySelectorAll('[data-med-preset]').forEach((b) => {
     b.addEventListener('click', () => {
       medRunning = false;
       clearInterval(medInterval);
-      const mins = Number(b.dataset.medPreset) || 15;
-      medDurationSec = mins * 60;
+      medDurationSec = (Number(b.dataset.medPreset) || 15) * 60;
       medRemainingSec = medDurationSec;
       renderSelfCare(container);
     });
   });
-
   const saveMedSession = async () => {
     const elapsed = Math.max(1, Math.round((medDurationSec - medRemainingSec) / 60) || Math.round(medDurationSec / 60));
     medRunning = false;
@@ -717,7 +686,6 @@ export async function renderSelfCare(container) {
     showToast(`Saved ${elapsed} min meditation`);
     renderSelfCare(container);
   };
-
   container.querySelector('#sc-med-ring-btn')?.addEventListener('click', () => {
     if (medRunning) {
       medRunning = false;
@@ -727,16 +695,11 @@ export async function renderSelfCare(container) {
       medRunning = true;
       updateMedUI();
       medInterval = setInterval(() => {
-        if (medRemainingSec > 0) {
-          medRemainingSec--;
-          updateMedUI();
-        } else {
-          saveMedSession();
-        }
+        if (medRemainingSec > 0) { medRemainingSec--; updateMedUI(); }
+        else saveMedSession();
       }, 1000);
     }
   });
-
   container.querySelector('#sc-med-save')?.addEventListener('click', saveMedSession);
   container.querySelector('#sc-med-m5')?.addEventListener('click', async () => {
     log.meditateMin = Math.max(0, (log.meditateMin || 0) - 5);
@@ -791,7 +754,6 @@ export async function renderSelfCare(container) {
       renderSelfCare(container);
     });
   });
-
   container.querySelectorAll('[data-book-page-input]').forEach((input) => {
     input.addEventListener('change', async () => {
       scAnimateBook = true;
@@ -810,7 +772,6 @@ export async function renderSelfCare(container) {
       renderSelfCare(container);
     });
   });
-
   container.querySelectorAll('[data-book-p1]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       scAnimateBook = true;
@@ -826,7 +787,6 @@ export async function renderSelfCare(container) {
       renderSelfCare(container);
     });
   });
-
   container.querySelectorAll('[data-book-fin]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const updated = books.map((b) => {
@@ -838,7 +798,6 @@ export async function renderSelfCare(container) {
       renderSelfCare(container);
     });
   });
-
   container.querySelectorAll('[data-del-book]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const b = books.find((x) => x.id === btn.dataset.delBook);
@@ -848,7 +807,6 @@ export async function renderSelfCare(container) {
       }
     });
   });
-
   container.querySelector('#sc-add-book-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const title = container.querySelector('#sc-new-book-title').value.trim();
@@ -901,11 +859,7 @@ export async function renderSelfCare(container) {
     allLogs.forEach((l) => (l.gratitude || []).forEach((g) => { if (g && g.trim()) pool.push(`${l.id}: "${g}"`); }));
     journalEntries.forEach((j) => { if (j.gratitude && j.gratitude.trim()) pool.push(`${j.date}: "${j.gratitude}"`); });
     const targetEl = container.querySelector('#sc-jar-memory');
-    if (!pool.length) {
-      targetEl.textContent = 'Add gratitude notes to fill your memory jar!';
-      return;
-    }
-    targetEl.textContent = pool[Math.floor(Math.random() * pool.length)];
+    targetEl.textContent = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'Add gratitude notes to fill your memory jar!';
   });
 
   // Checklist
@@ -929,7 +883,7 @@ export async function renderSelfCare(container) {
     e.preventDefault();
     const val = container.querySelector('#sc-new-item').value.trim();
     if (!val) return;
-    log.checklist.push({ label: val, done: false });
+    log.checklist.push({ label: val, done: false, color: SELFCARE_COLORS[log.checklist.length % SELFCARE_COLORS.length] });
     await persist(true);
     renderSelfCare(container);
   });

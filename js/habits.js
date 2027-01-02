@@ -5,7 +5,7 @@
 import { getAll, saveRecord, deleteRecord } from './storage.js';
 import {
   escapeHtml, getTodayISO, addDaysISO, getWeekStartISO,
-  daysInMonth, formatMonthYear, parseISODate, openModal, closeModal, confirmAction, showToast, uid
+  daysInMonth, formatMonthYear, formatDateShort, parseISODate, openModal, closeModal, confirmAction, showToast, uid
 } from './utils.js';
 import { icon } from './icons.js';
 import { renderProgressRing, renderBarChart } from './charts.js';
@@ -34,11 +34,13 @@ const HABIT_COLOR_NAMES = [
 ];
 const HABIT_ICONS = ['🌸', '💧', '📖', '🧘‍♀️', '🌿', '✍️', '🚶‍♀️', '🍵', '✨', '💤'];
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 let habitState = {
   tab: 'tracker', // 'tracker' | 'weekly' | 'analytics'
+  analyticsPeriod: 'weekly', // 'weekly' | 'monthly' | 'quarterly' | 'yearly'
   month: new Date().getFullYear() === 2027 ? new Date().getMonth() : 0,
   year: 2027,
-  analyticsMetric: 'Completion %',
 };
 
 function isScheduledForDate(habit, iso) {
@@ -416,51 +418,119 @@ export async function renderHabits(container) {
         </div>
       `;
     })() : (() => {
-      // Analytics & Streak Medals
-      const dayPct = (iso) => {
-        const sched = habits.filter((h) => isScheduledForDate(h, iso));
-        if (!sched.length) return 0;
-        const done = sched.filter((h) => logsByHabit.get(h.id)?.has(iso)).length;
-        return Math.round((done / sched.length) * 100);
-      };
-      const avgDays = (n) => {
-        let sum = 0;
-        for (let i = 0; i < n; i++) sum += dayPct(addDaysISO(todayISO, -i));
-        return Math.round(sum / n);
-      };
-      const weeklyRate = avgDays(7);
-      const monthlyRate = avgDays(30);
-      const totalDone = habitLogs.filter((l) => l.completed).length;
+      // 4-Period Habit Analytics (Weekly, Monthly, Quarterly, Yearly)
+      const period = habitState.analyticsPeriod || 'weekly';
+      const refYear = habitState.year || 2027;
+      const refMonth = habitState.month ?? 0;
+      const refQ = Math.floor(refMonth / 3);
 
-      let barsHtml = '';
-      for (let i = 20; i >= 0; i--) {
-        const k = addDaysISO(todayISO, -i);
-        const pct = dayPct(k);
-        barsHtml += `
-          <div class="bar-col" title="${k}: ${pct}%">
-            <div class="bar-fill ${pct >= 80 ? 'met' : ''}" style="height:${Math.max(4, pct)}%;"></div>
-            <span class="bar-lbl">${k.slice(8, 10)}</span>
-          </div>
-        `;
+      const dayStats = (iso) => {
+        const sched = habits.filter((h) => isScheduledForDate(h, iso));
+        const done = sched.filter((h) => logsByHabit.get(h.id)?.has(iso)).length;
+        const missed = Math.max(0, sched.length - done);
+        const pct = sched.length ? Math.round((done / sched.length) * 100) : 0;
+        return { sched: sched.length, done, missed, pct };
+      };
+
+      const summarizeDates = (dates) => {
+        let totalSched = 0, totalDone = 0, activeDays = 0, bestDay = null;
+        dates.forEach((iso) => {
+          const s = dayStats(iso);
+          totalSched += s.sched;
+          totalDone += s.done;
+          if (s.done > 0) {
+            activeDays++;
+            if (!bestDay || s.pct > bestDay.pct) bestDay = { iso, pct: s.pct };
+          }
+        });
+        const pct = totalSched ? Math.round((totalDone / totalSched) * 100) : 0;
+        return { totalSched, totalDone, totalMissed: Math.max(0, totalSched - totalDone), activeDays, pct, bestDay };
+      };
+
+      let periodLabel = '';
+      let curDates = [];
+      let prevDates = [];
+      let chartBars = [];
+
+      if (period === 'weekly') {
+        curDates = weekDates;
+        prevDates = Array.from({ length: 7 }, (_, i) => addDaysISO(weekStart, i - 7));
+        periodLabel = `${formatDateShort(curDates[0])} – ${formatDateShort(curDates[6])}`;
+        chartBars = curDates.map((iso) => {
+          const s = dayStats(iso);
+          return { label: iso.slice(8, 10), value: s.pct, hasData: s.done > 0, title: `${iso}: ${s.done}/${s.sched} (${s.pct}%)` };
+        });
+      } else if (period === 'monthly') {
+        const dCount = daysInMonth(refYear, refMonth);
+        const prefix = `${refYear}-${String(refMonth + 1).padStart(2, '0')}`;
+        curDates = Array.from({ length: dCount }, (_, i) => `${prefix}-${String(i + 1).padStart(2, '0')}`);
+        const prevM = refMonth === 0 ? 11 : refMonth - 1;
+        const prevY = refMonth === 0 ? refYear - 1 : refYear;
+        const prevCount = daysInMonth(prevY, prevM);
+        const prevPrefix = `${prevY}-${String(prevM + 1).padStart(2, '0')}`;
+        prevDates = Array.from({ length: prevCount }, (_, i) => `${prevPrefix}-${String(i + 1).padStart(2, '0')}`);
+        periodLabel = `${MONTHS_SHORT[refMonth]} ${refYear}`;
+        chartBars = curDates.map((iso) => {
+          const s = dayStats(iso);
+          return { label: iso.slice(8, 10), value: s.pct, hasData: s.done > 0, title: `${iso}: ${s.done}/${s.sched} (${s.pct}%)` };
+        });
+      } else if (period === 'quarterly') {
+        const qMonths = [refQ * 3, refQ * 3 + 1, refQ * 3 + 2];
+        qMonths.forEach((m) => {
+          const dc = daysInMonth(refYear, m);
+          for (let d = 1; d <= dc; d++) curDates.push(`${refYear}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+        });
+        const pQ = refQ === 0 ? 3 : refQ - 1;
+        const pY = refQ === 0 ? refYear - 1 : refYear;
+        [pQ * 3, pQ * 3 + 1, pQ * 3 + 2].forEach((m) => {
+          const dc = daysInMonth(pY, m);
+          for (let d = 1; d <= dc; d++) prevDates.push(`${pY}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+        });
+        periodLabel = `Q${refQ + 1} ${refYear} (${MONTHS_SHORT[qMonths[0]]}–${MONTHS_SHORT[qMonths[2]]})`;
+        chartBars = qMonths.map((m) => {
+          const dc = daysInMonth(refYear, m);
+          const mDates = Array.from({ length: dc }, (_, i) => `${refYear}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`);
+          const s = summarizeDates(mDates);
+          return { label: MONTHS_SHORT[m], value: s.pct, hasData: s.activeDays > 0, title: `${MONTHS_SHORT[m]}: ${s.pct}%` };
+        });
+      } else {
+        for (let m = 0; m < 12; m++) {
+          const dc = daysInMonth(refYear, m);
+          for (let d = 1; d <= dc; d++) curDates.push(`${refYear}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+        }
+        periodLabel = `Year ${refYear}`;
+        chartBars = Array.from({ length: 12 }, (_, m) => {
+          const dc = daysInMonth(refYear, m);
+          const mDates = Array.from({ length: dc }, (_, i) => `${refYear}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`);
+          const s = summarizeDates(mDates);
+          return { label: MONTHS_SHORT[m], value: s.pct, hasData: s.activeDays > 0, title: `${MONTHS_SHORT[m]}: ${s.pct}%` };
+        });
       }
+
+      const cur = summarizeDates(curDates);
+      const prev = summarizeDates(prevDates);
+      const hasPrevData = prev.activeDays > 0;
+      const deltaText = hasPrevData
+        ? `${cur.pct - prev.pct >= 0 ? '+' : ''}${cur.pct - prev.pct}% vs prior`
+        : 'No prior period data';
 
       const habitStats = habits.map((h) => {
         let sched = 0, done = 0;
-        for (let i = 0; i < 30; i++) {
-          const k = addDaysISO(todayISO, -i);
+        const set = logsByHabit.get(h.id) || new Set();
+        curDates.forEach((k) => {
           if (isScheduledForDate(h, k)) {
             sched++;
-            if (logsByHabit.get(h.id)?.has(k)) done++;
+            if (set.has(k)) done++;
           }
-        }
-        return { h, rate: sched ? Math.round((done / sched) * 100) : 0 };
+        });
+        return { h, rate: sched ? Math.round((done / sched) * 100) : 0, done, sched };
       }).sort((a, b) => b.rate - a.rate);
 
       const renderPerfList = (items) => items.map((x) => `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <span style="font-size:0.88rem;">${escapeHtml(x.h.icon || '🌸')} ${escapeHtml(x.h.name)}</span>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <div class="progress-bar-track" style="width:90px;"><div class="progress-bar-fill" style="width:${x.rate}%;"></div></div>
+          <span style="font-size:0.88rem;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(x.h.icon || '🌸')} ${escapeHtml(x.h.name)}</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <div class="progress-bar-track" style="width:84px;"><div class="progress-bar-fill" style="width:${x.rate}%;background:${x.h.color || 'var(--sage-deep)'};"></div></div>
             <span class="muted" style="font-size:0.78rem;width:36px;text-align:right;">${x.rate}%</span>
           </div>
         </div>
@@ -468,42 +538,70 @@ export async function renderHabits(container) {
 
       const milestones = [3, 7, 14, 30, 60, 90];
       return `
-        <div class="grid-3" style="margin-bottom:20px;">
-          <div class="card card-blush">
-            <div class="muted">Daily Rate</div>
-            <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${todayPct}%</div>
+        <div class="card card-blush" style="margin-bottom:24px;">
+          <div class="card-header" style="margin-bottom:12px;flex-wrap:wrap;">
+            <div>
+              <h2 class="card-title">Habit Analytics</h2>
+              <p class="muted" style="margin-top:2px;">${escapeHtml(periodLabel)} • ${cur.activeDays} active day(s)</p>
+            </div>
+            <div class="pill-tabs" role="tablist" aria-label="Habit analytics period">
+              ${['weekly', 'monthly', 'quarterly', 'yearly'].map((p) => `
+                <button type="button" class="pill-tab ${period === p ? 'active' : ''}" data-hab-period="${p}">
+                  ${p.charAt(0).toUpperCase() + p.slice(1)}
+                </button>
+              `).join('')}
+            </div>
           </div>
-          <div class="card">
-            <div class="muted">Weekly / Monthly Avg</div>
-            <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${weeklyRate}% / ${monthlyRate}%</div>
-          </div>
-          <div class="card card-peach">
-            <div class="muted">Total Check-ins</div>
-            <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${totalDone}</div>
+
+          <div class="grid-3">
+            <div class="card card-elevated" style="padding:16px;">
+              <div class="muted" style="font-size:0.8rem;">Completion Rate</div>
+              <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${cur.pct}%</div>
+              <div class="muted" style="font-size:0.75rem;">${deltaText}</div>
+            </div>
+            <div class="card card-elevated" style="padding:16px;">
+              <div class="muted" style="font-size:0.8rem;">Completed vs Missed</div>
+              <div style="font-family:var(--font-serif);font-size:1.85rem;font-weight:700;">${cur.totalDone} <span class="muted" style="font-size:0.9rem;">/ ${cur.totalMissed} missed</span></div>
+              <div class="muted" style="font-size:0.75rem;">${cur.totalSched} scheduled</div>
+            </div>
+            <div class="card card-elevated" style="padding:16px;">
+              <div class="muted" style="font-size:0.8rem;">${period === 'weekly' ? 'Best Day' : 'Today Progress'}</div>
+              <div style="font-family:var(--font-serif);font-size:1.55rem;font-weight:700;">
+                ${period === 'weekly' ? (cur.bestDay ? `${formatDateShort(cur.bestDay.iso)}` : '—') : `${todayPct}%`}
+              </div>
+              <div class="muted" style="font-size:0.75rem;">
+                ${period === 'weekly' ? (cur.bestDay ? `${cur.bestDay.pct}% completed` : 'No logs yet') : `${todayDoneCount}/${habits.length} done today`}
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="card" style="margin-bottom:20px;">
+        <div class="card" style="margin-bottom:24px;">
           <div class="card-header">
             <div>
-              <h2 class="card-title">21-Day Habit Performance</h2>
+              <h3 class="card-title">${period.charAt(0).toUpperCase() + period.slice(1)} Completion Trend</h3>
               <p class="muted">Dashed line marks 80% consistency target</p>
             </div>
           </div>
           <div class="bar-chart">
             <div class="bar-goal-line" style="bottom:${24 + 0.8 * 128}px;"></div>
-            ${barsHtml}
+            ${chartBars.map((b) => `
+              <div class="bar-col" title="${escapeHtml(b.title)}">
+                <div class="bar-fill ${b.value >= 80 ? 'met' : ''}" style="height:${b.hasData ? Math.max(6, b.value) : 2}%;opacity:${b.hasData ? 1 : 0.25};"></div>
+                <span class="bar-lbl">${escapeHtml(b.label)}</span>
+              </div>
+            `).join('')}
           </div>
         </div>
 
-        <div class="grid-2" style="margin-bottom:20px;">
+        <div class="grid-2" style="margin-bottom:24px;">
           <div class="card">
-            <h3 class="card-title" style="margin-bottom:12px;">Best Performing (30d)</h3>
-            <div style="display:flex;flex-direction:column;gap:10px;">${renderPerfList(habitStats.slice(0, 4))}</div>
+            <h3 class="card-title" style="margin-bottom:12px;">Best Performing</h3>
+            <div style="display:flex;flex-direction:column;gap:10px;">${renderPerfList(habitStats.slice(0, 5))}</div>
           </div>
           <div class="card">
-            <h3 class="card-title" style="margin-bottom:12px;">Needs Attention (30d)</h3>
-            <div style="display:flex;flex-direction:column;gap:10px;">${renderPerfList([...habitStats].reverse().slice(0, 4))}</div>
+            <h3 class="card-title" style="margin-bottom:12px;">Needs Improvement</h3>
+            <div style="display:flex;flex-direction:column;gap:10px;">${renderPerfList([...habitStats].reverse().slice(0, 5))}</div>
           </div>
         </div>
 
@@ -544,6 +642,9 @@ export async function renderHabits(container) {
 
   container.querySelectorAll('[data-hab-tab]').forEach((b) => {
     b.addEventListener('click', () => { habitState.tab = b.dataset.habTab; renderHabits(container); });
+  });
+  container.querySelectorAll('[data-hab-period]').forEach((b) => {
+    b.addEventListener('click', () => { habitState.analyticsPeriod = b.dataset.habPeriod; renderHabits(container); });
   });
 
   container.querySelector('#add-habit-btn')?.addEventListener('click', () => openHabitModal());
