@@ -74,24 +74,35 @@
   --font-sans: 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-script: 'Caveat', 'Segoe Script', 'Brush Script MT', cursive;
 
-  /* Type Scale */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.25rem;
+  /* Major Third (1.25) Type Scale */
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-base: 1rem;       /* 16px */
+  --text-lg: 1.25rem;      /* 20px */
+  --text-xl: 1.5625rem;    /* 25px */
+  --text-2xl: 1.953rem;    /* 31.25px */
+  --text-3xl: 2.441rem;    /* 39px */
+  --text-hero: clamp(2.125rem, 4vw, 3.05rem);
 
-  /* Spacing Scale */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
+  /* Strict 8-Point Grid Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 40px;
+  --space-8: 48px;
+  --space-10: 64px;
+
+  /* Layered Glass & Ambient Light Tokens */
+  --glass-bg: rgba(255, 249, 242, 0.74);
+  --glass-elevated: rgba(255, 255, 255, 0.84);
+  --glass-sidebar: rgba(250, 240, 232, 0.80);
+  --glass-highlight: rgba(255, 255, 255, 0.75);
+  --ambient-1: rgba(248, 227, 223, 0.75);
+  --ambient-2: rgba(246, 213, 198, 0.55);
+  --ambient-3: rgba(184, 199, 172, 0.35);
+  --hero-scrim: linear-gradient(95deg, rgba(255, 249, 242, 0.88) 0%, rgba(255, 249, 242, 0.65) 55%, rgba(255, 249, 242, 0.25) 100%);
 
   /* Radii & Shadows */
   --radius-sm: 8px;
@@ -186,6 +197,15 @@
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
   --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.68);
 
+  --glass-bg: rgba(33, 27, 35, 0.76);
+  --glass-elevated: rgba(42, 34, 43, 0.84);
+  --glass-sidebar: rgba(28, 23, 30, 0.84);
+  --glass-highlight: rgba(192, 163, 107, 0.18);
+  --ambient-1: rgba(112, 45, 67, 0.34);
+  --ambient-2: rgba(192, 163, 107, 0.16);
+  --ambient-3: rgba(73, 29, 50, 0.32);
+  --hero-scrim: linear-gradient(95deg, rgba(23, 20, 25, 0.90) 0%, rgba(23, 20, 25, 0.68) 55%, rgba(23, 20, 25, 0.25) 100%);
+
   color-scheme: dark;
 }
 
@@ -253,6 +273,15 @@
   --shadow-sm: 0 4px 14px rgba(55, 68, 55, 0.08);
   --shadow-md: 0 10px 28px rgba(55, 68, 55, 0.11);
   --shadow-lg: 0 18px 42px rgba(52, 75, 58, 0.15);
+
+  --glass-bg: rgba(250, 248, 239, 0.76);
+  --glass-elevated: rgba(255, 255, 255, 0.84);
+  --glass-sidebar: rgba(229, 234, 217, 0.82);
+  --glass-highlight: rgba(255, 255, 255, 0.75);
+  --ambient-1: rgba(170, 185, 155, 0.48);
+  --ambient-2: rgba(201, 189, 212, 0.42);
+  --ambient-3: rgba(117, 138, 101, 0.24);
+  --hero-scrim: linear-gradient(95deg, rgba(250, 248, 239, 0.90) 0%, rgba(250, 248, 239, 0.65) 55%, rgba(250, 248, 239, 0.22) 100%);
 
   color-scheme: light;
 }
@@ -323,6 +352,15 @@
   --shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.6), 0 0 12px rgba(184, 77, 255, 0.12);
   --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.72), 0 0 18px rgba(255, 30, 86, 0.16);
   --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.85), 0 0 24px rgba(184, 77, 255, 0.22);
+
+  --glass-bg: rgba(20, 16, 26, 0.76);
+  --glass-elevated: rgba(29, 22, 36, 0.86);
+  --glass-sidebar: rgba(16, 12, 21, 0.86);
+  --glass-highlight: rgba(184, 77, 255, 0.22);
+  --ambient-1: rgba(153, 15, 43, 0.36);
+  --ambient-2: rgba(184, 77, 255, 0.26);
+  --ambient-3: rgba(140, 255, 50, 0.10);
+  --hero-scrim: linear-gradient(95deg, rgba(10, 8, 13, 0.90) 0%, rgba(10, 8, 13, 0.68) 55%, rgba(10, 8, 13, 0.25) 100%);
 
   color-scheme: dark;
 }

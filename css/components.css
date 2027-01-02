@@ -28,19 +28,21 @@
   gap: var(--space-2);
 }
 
-/* Cards */
+/* Layered Glass Cards */
 .card {
-  background-color: var(--bg-surface);
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: var(--space-5);
-  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-sm);
   transition: background-color var(--transition-theme), border-color var(--transition-theme), color var(--transition-theme), box-shadow var(--transition-fast), transform var(--transition-fast);
   min-inline-size: 0;
 }
 
 .card-elevated {
-  background-color: var(--bg-elevated);
+  background-color: var(--glass-elevated);
 }
 
 .card-blush {
@@ -68,17 +70,19 @@
   gap: var(--space-2);
 }
 
-/* Hero Banner (Dashboard) */
+/* Full-Bleed Hero Banner (Dashboard) */
 .hero-card {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius-xl);
-  padding: var(--space-6) var(--space-8);
+  margin-block-start: calc(var(--space-4) * -1);
+  margin-inline: calc(var(--space-5) * -1);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  padding: var(--space-6) var(--space-6);
   background-color: var(--ivory);
-  border: 1px solid var(--border-medium);
+  border-block-end: 1px solid var(--border-medium);
   box-shadow: var(--shadow-md);
-  margin-block-end: var(--space-6);
-  min-block-size: 190px;
+  margin-block-end: var(--space-4);
+  min-block-size: 232px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -94,18 +98,26 @@
   pointer-events: none;
 }
 
+.hero-bg-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--hero-scrim);
+}
+
 .hero-content {
   position: relative;
   z-index: 1;
-  max-inline-size: 640px;
+  max-inline-size: 680px;
 }
 
 .hero-greeting {
   font-family: var(--font-serif);
-  font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+  font-size: var(--text-hero);
   font-weight: 700;
   color: var(--text-primary);
-  line-height: 1.15;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
 }
 
 .hero-date {
@@ -125,23 +137,23 @@
   color: var(--text-secondary);
 }
 
-/* Grids */
+/* Grids (8-Point Rhythm) */
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .grid-auto {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 /* Buttons */
