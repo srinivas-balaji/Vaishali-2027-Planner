@@ -26,12 +26,19 @@ let deferredInstallPrompt = null;
 function renderSidebarNav() {
   const nav = document.getElementById('sidebar-nav');
   if (!nav) return;
-  nav.innerHTML = ROUTES.map((r) => `
-    <button type="button" class="nav-item" data-route="${r.id}">
-      ${icon(r.icon, 19)}
-      <span class="nav-label">${escapeHtml(r.label)}</span>
-    </button>
-  `).join('');
+  const groups = ['Plan', 'Reflect', 'Grow', 'Life & Tools'];
+  nav.innerHTML = groups.map((g) => {
+    const items = ROUTES.filter((r) => r.group === g);
+    return `
+      <div class="nav-group-label">${escapeHtml(g)}</div>
+      ${items.map((r) => `
+        <button type="button" class="nav-item" data-route="${r.id}" title="${escapeHtml(r.label)}">
+          ${icon(r.icon, 18)}
+          <span class="nav-label">${escapeHtml(r.label)}</span>
+        </button>
+      `).join('')}
+    `;
+  }).join('');
 
   nav.querySelectorAll('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => navigate(btn.dataset.route));
@@ -194,6 +201,39 @@ async function bootstrap() {
   // Sidebar collapse toggle
   document.getElementById('toggle-sidebar-btn')?.addEventListener('click', () => {
     document.getElementById('app-shell')?.classList.toggle('sidebar-collapsed');
+  });
+
+  // Topbar planning period & right panel toggle
+  const todayISO = getTodayISO();
+  const qNum = Math.ceil(Number(todayISO.slice(5, 7)) / 3);
+  const topbarPeriod = document.getElementById('topbar-period');
+  if (topbarPeriod) {
+    topbarPeriod.textContent = `${todayISO.slice(0, 4)} • Q${qNum} • ${formatDateShort(todayISO)}`;
+  }
+  if (settings.rightPanelVisible === false) {
+    document.getElementById('app-shell')?.classList.add('panel-hidden');
+  }
+  document.getElementById('toggle-panel-btn')?.addEventListener('click', async () => {
+    const shell = document.getElementById('app-shell');
+    const hidden = shell?.classList.toggle('panel-hidden');
+    await updateSettings({ rightPanelVisible: !hidden });
+  });
+  document.getElementById('topbar-quick-add')?.addEventListener('click', () => {
+    openModal('Quick Add', `
+      <div class="form-grid" style="gap:10px;">
+        <button type="button" class="btn btn-primary" id="qa-task">${icon('checkSquare', 16)} New Task</button>
+        <button type="button" class="btn btn-secondary" id="qa-event">${icon('calendar', 16)} New Event</button>
+        <button type="button" class="btn btn-soft" id="qa-journal">${icon('bookOpen', 16)} Write in Journal</button>
+        <button type="button" class="btn btn-secondary" id="qa-habit">${icon('sparkles', 16)} Habit Tracker</button>
+        <button type="button" class="btn btn-secondary" id="qa-note">${icon('stickyNote', 16)} Notes &amp; Collections</button>
+      </div>
+    `, (body) => {
+      body.querySelector('#qa-task').addEventListener('click', () => { closeModal(); openTaskModal(); });
+      body.querySelector('#qa-event').addEventListener('click', () => { closeModal(); openEventModal(); });
+      body.querySelector('#qa-journal').addEventListener('click', () => { closeModal(); navigate('journal'); });
+      body.querySelector('#qa-habit').addEventListener('click', () => { closeModal(); navigate('habits'); });
+      body.querySelector('#qa-note').addEventListener('click', () => { closeModal(); navigate('notes'); });
+    });
   });
 
   // Mobile theme cycle

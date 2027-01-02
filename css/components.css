@@ -74,9 +74,9 @@
 .hero-card {
   position: relative;
   overflow: hidden;
-  margin-block-start: calc(var(--space-4) * -1);
+  margin-block-start: 0;
   margin-inline: calc(var(--space-5) * -1);
-  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  border-radius: var(--radius-xl);
   padding: var(--space-6) var(--space-6);
   background-color: var(--ivory);
   border-block-end: 1px solid var(--border-medium);
@@ -156,6 +156,33 @@
   gap: var(--space-4);
 }
 
+.dash-asymmetric {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.mini-cal-btn {
+  position: relative;
+  padding: 5px 0;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  text-align: center;
+  min-block-size: 30px;
+  transition: background-color var(--transition-fast), transform 120ms var(--ease-out);
+}
+
+.mini-cal-btn:active {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mini-cal-btn:hover {
+    background-color: var(--bg-accent-soft);
+  }
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -200,6 +227,12 @@
   color: var(--soft-text, var(--warm-brown-deep));
 }
 
+.btn-tertiary {
+  background-color: transparent;
+  color: var(--text-secondary);
+  padding: 0 var(--space-2);
+}
+
 .btn-danger {
   background-color: var(--status-danger-bg);
   color: var(--status-danger);
@@ -232,6 +265,10 @@
   }
   .btn-soft:hover {
     background-color: var(--peach);
+  }
+  .btn-tertiary:hover {
+    background-color: var(--bg-accent-soft);
+    color: var(--text-primary);
   }
   .btn-danger:hover {
     background-color: var(--status-danger);

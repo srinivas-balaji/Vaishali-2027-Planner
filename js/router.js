@@ -3,19 +3,19 @@
    ========================================================================== */
 
 export const ROUTES = [
-  { id: 'dashboard', label: 'Home', icon: 'home', mobilePrimary: true },
-  { id: 'calendar', label: 'Calendar', icon: 'calendar', mobilePrimary: true },
-  { id: 'planner', label: 'Daily & Weekly', icon: 'clock', mobilePrimary: false },
-  { id: 'tasks', label: 'Tasks', icon: 'checkSquare', mobilePrimary: true },
-  { id: 'habits', label: 'Habits', icon: 'sparkles', mobilePrimary: false },
-  { id: 'journal', label: 'Journal', icon: 'bookOpen', mobilePrimary: true },
-  { id: 'finance', label: 'Finance', icon: 'wallet', mobilePrimary: false },
-  { id: 'goals', label: 'Goals & Vision', icon: 'target', mobilePrimary: false },
-  { id: 'wishlist', label: 'Wishlist', icon: 'star', mobilePrimary: false },
-  { id: 'notes', label: 'Notes', icon: 'stickyNote', mobilePrimary: false },
-  { id: 'selfcare', label: 'Self-Care', icon: 'heart', mobilePrimary: false },
-  { id: 'photos', label: 'Photo Diary', icon: 'camera', mobilePrimary: false },
-  { id: 'settings', label: 'Settings', icon: 'settings', mobilePrimary: false },
+  { id: 'dashboard', label: 'Home', icon: 'home', mobilePrimary: true, group: 'Plan' },
+  { id: 'calendar', label: 'Calendar', icon: 'calendar', mobilePrimary: true, group: 'Plan' },
+  { id: 'planner', label: 'Daily & Weekly', icon: 'clock', mobilePrimary: false, group: 'Plan' },
+  { id: 'tasks', label: 'Tasks', icon: 'checkSquare', mobilePrimary: true, group: 'Plan' },
+  { id: 'journal', label: 'Journal', icon: 'bookOpen', mobilePrimary: true, group: 'Reflect' },
+  { id: 'photos', label: 'Photo Diary', icon: 'camera', mobilePrimary: false, group: 'Reflect' },
+  { id: 'selfcare', label: 'Self-Care', icon: 'heart', mobilePrimary: false, group: 'Reflect' },
+  { id: 'habits', label: 'Habits', icon: 'sparkles', mobilePrimary: false, group: 'Grow' },
+  { id: 'goals', label: 'Goals & Vision', icon: 'target', mobilePrimary: false, group: 'Grow' },
+  { id: 'wishlist', label: 'Wishlist', icon: 'star', mobilePrimary: false, group: 'Grow' },
+  { id: 'finance', label: 'Finance', icon: 'wallet', mobilePrimary: false, group: 'Life & Tools' },
+  { id: 'notes', label: 'Notes', icon: 'stickyNote', mobilePrimary: false, group: 'Life & Tools' },
+  { id: 'settings', label: 'Settings', icon: 'settings', mobilePrimary: false, group: 'Life & Tools' },
 ];
 
 const routeHandlers = new Map();

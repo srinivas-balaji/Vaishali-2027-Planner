@@ -30,6 +30,13 @@ let state = {
   selectedDate: '2027-01-01',
 };
 
+export function selectCalendarDate(iso) {
+  if (!iso) return;
+  state.selectedDate = iso;
+  state.year = Number(iso.slice(0, 4));
+  state.month = Number(iso.slice(5, 7)) - 1;
+}
+
 /** Expand recurring events within [startISO, endISO] inclusive. */
 export function expandEventsForRange(events, startISO, endISO) {
   const occurrences = [];
