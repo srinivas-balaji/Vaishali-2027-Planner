@@ -204,6 +204,14 @@
   transform: scale(0.97);
 }
 
+.btn:disabled,
+.btn[disabled] {
+  opacity: 0.48;
+  cursor: not-allowed;
+  pointer-events: none;
+  transform: none;
+}
+
 .btn svg {
   inline-size: 16px;
   block-size: 16px;
@@ -501,7 +509,7 @@ dialog::backdrop {
 .card-title,
 .hero-greeting,
 .page-header h1 {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .item-row.is-done {
@@ -757,8 +765,8 @@ dialog::backdrop {
 .bento-rituals-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--space-5);
-  margin-block-end: var(--space-5);
+  gap: var(--space-4);
+  margin-block-end: var(--space-4);
 }
 
 .ritual-widget {

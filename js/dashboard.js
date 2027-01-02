@@ -237,7 +237,7 @@ export async function renderDashboard(container) {
           <div class="card-header" style="margin-bottom:10px;">
             <div style="display:flex;align-items:center;gap:6px;">
               <button type="button" class="btn-icon btn-sm" id="dash-cal-prev" aria-label="Previous month">${icon('chevronLeft', 15)}</button>
-              <h2 class="card-title" style="font-size:1.15rem;">${formatMonthYear(miniCalYear, miniCalMonth)}</h2>
+              <h2 class="card-title" style="font-size:1.08rem;white-space:nowrap;">${formatMonthYear(miniCalYear, miniCalMonth)}</h2>
               <button type="button" class="btn-icon btn-sm" id="dash-cal-next" aria-label="Next month">${icon('chevronRight', 15)}</button>
             </div>
             <button type="button" class="btn btn-tertiary btn-sm" data-nav="calendar">Full →</button>
